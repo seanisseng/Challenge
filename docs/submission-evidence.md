@@ -36,9 +36,9 @@ checkpoint was created because `.git` is read-only in this session.
    once. Each transfer uses 6 MiB TUS chunks, with a smaller final chunk. These
    are transport chunks, not separate playable clips: each file stays one video.
 
-Submission progress is an estimate covering the whole request. The bar reaches
-50% in about 0.8 seconds, then advances slowly toward 95% while upload,
-verification and saving finish. It reaches 100% only after the server confirms
+Submission progress is an estimate covering the whole request. One inverse
+curve moves faster initially and continuously slows toward 95% while upload,
+verification and saving finish, with no separate 50% phase. It reaches 100% only after the server confirms
 the proof was saved, including text-only submissions. Cancellation and closing
 the sheet stop the animation; a new attempt starts over. File-transfer callbacks
 also preserve their highest byte count during retries.

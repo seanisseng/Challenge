@@ -634,10 +634,14 @@ test('uploads show progress, allow cancellation and retain the draft',async({pag
  await expect(progress).toBeVisible();
  await page.clock.runFor(1000);
  const early=Number(await progress.getAttribute('value'));
- expect(early).toBeGreaterThanOrEqual(50);expect(early).toBeLessThan(65);
+ expect(early).toBeGreaterThan(10);expect(early).toBeLessThan(40);
+ await page.clock.runFor(1000);
+ const second=Number(await progress.getAttribute('value'));
+ expect(second).toBeGreaterThan(early);
+ expect(second-early).toBeLessThan(early);
  await page.clock.fastForward(20_000);
  const later=Number(await progress.getAttribute('value'));
- expect(later).toBeGreaterThan(early);expect(later).toBeLessThan(100);
+ expect(later).toBeGreaterThan(second);expect(later).toBeLessThan(100);
  await page.clock.fastForward(300_000);
  expect(Number(await progress.getAttribute('value'))).toBeLessThan(100);
  await expect(page.getByText(/Estimated progress/)).toBeVisible();

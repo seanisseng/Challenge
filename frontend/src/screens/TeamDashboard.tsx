@@ -365,7 +365,6 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
               <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">
                 Team progress
               </h2>
-              <p className="team-card-data-note">Clue value: Tier 1 = 1, Tier 2 = 2, Tier 3 = 3.</p>
               {detailsLoading?<TeamProgressSkeleton/>:ranked.length ? <TeamProgressCards rows={ranked} ownTeamId={state.team.id} counts={teamTierCounts} /> : <NoTeams />}
             </section>
           </aside>

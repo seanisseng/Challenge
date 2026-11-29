@@ -45,14 +45,11 @@ export function SubmissionComposer({draft,onChange,disabled,onPreparingChange}:{
   }catch(error){if(current===generation.current)setError(error instanceof Error?error.message:'Could not prepare these files. Your previous draft is kept.');}
   finally{if(current===generation.current){setPreparing(false);preparation.current=null;onPreparingChange?.(false);}}
  };
- return <section className="proof-composer" aria-label="Your submission">
-  <h3>Your submission</h3>
-  <p>Add images, videos, a message, or any combination. Nothing is sent until you submit.</p>
-  <label className="proof-message-label">Message <span>(optional)</span><textarea className="field" rows={3} maxLength={4000} disabled={disabled||preparing} value={draft.text} onChange={event=>{setError(null);onChange({...draft,text:event.target.value});}} placeholder="Add details for the host…"/></label>
+ return <section className="proof-composer" aria-label="Attach proof">
+  <label className="proof-message-label">Message <span>(optional)</span><textarea className="field" rows={2} maxLength={4000} disabled={disabled||preparing} value={draft.text} onChange={event=>{setError(null);onChange({...draft,text:event.target.value});}} placeholder="Add details for the host…"/></label>
    <input ref={input} type="file" multiple accept={MEDIA_ACCEPT} className="hidden" aria-label="Attach images or videos" disabled={disabled||preparing} onChange={event=>{void attach(Array.from(event.target.files??[]));event.target.value='';}}/>
    <button type="button" className="btn-secondary proof-add" disabled={disabled||preparing} onClick={()=>input.current?.click()}><Paperclip size={18} aria-hidden="true"/>Add images or videos</button>
    {preparing?<><p role="status">{preparationMessage}</p><button type="button" className="btn-secondary" onClick={()=>preparation.current?.abort()}>Cancel preparation</button></>:null}
-   <p className="proof-limits">Up to 10 files. Videos: 60 seconds maximum, prepared to fit within 45 MiB each. Sources up to 200 MiB. Photos are resized for faster uploads; originals stay on your device. Larger videos may take a while to prepare.</p>
   {error?<p role="alert" className="sheet-error">{error}</p>:null}
   {previews.length?<ul className="proof-previews" aria-label="Attached files">{previews.map(({file,url},index)=><li key={url}>
    <AttachmentPreview file={file} url={url}/><div><strong>{file.name}</strong><span>{(file.size/1024/1024).toFixed(1)} MiB{mediaType(file).startsWith('video/')?' · Prepared upload copy':''}</span>

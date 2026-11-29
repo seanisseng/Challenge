@@ -41,7 +41,7 @@ export function ChallengeSheet({ challenge, busy, error, trigger, onClose, onUpl
     // This is an estimate for the whole submission, including server work.
     const timer=window.setInterval(()=>{
       const elapsed=performance.now()-started;
-      const estimate=elapsed<800?elapsed/800*50:50+45*(1-Math.exp(-(elapsed-800)/45_000));
+      const estimate=95*elapsed/(elapsed+3000);
       setEstimatedProgress(Math.min(95,Math.floor(estimate)));
     },100);
     return()=>window.clearInterval(timer);
@@ -112,6 +112,10 @@ export function ChallengeSheet({ challenge, busy, error, trigger, onClose, onUpl
     <div className="sheet-content">
       <h2 id="challenge-sheet-title">{challenge.title}</h2>
       <p className="sheet-location"><MapPin size={16} aria-hidden="true" />{challenge.location_area ?? "Anywhere"}</p>
+      <section className="sheet-challenge-instructions" aria-labelledby="sheet-instructions-title">
+        <h3 id="sheet-instructions-title">Your challenge</h3>
+        <p className="sheet-description">{challenge.completion_condition}</p>
+      </section>
       {challenge.location_area && challenge.location_area.toLowerCase() !== "anywhere" ? (
         <a className="location-preview" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(challenge.location_area)}`} target="_blank" rel="noreferrer">
           <span className="location-preview-grid" aria-hidden="true"><MapPinned size={32} /></span>
@@ -119,8 +123,6 @@ export function ChallengeSheet({ challenge, busy, error, trigger, onClose, onUpl
         </a>
       ) : null}
       <ChallengeImage url={challenge.image_url} title={challenge.title} thumbnail />
-      <h3>Your challenge</h3>
-      <p className="sheet-description">{challenge.completion_condition}</p>
       {submission ? <p role="status" className={`sheet-proof-note ${submission.status === "rejected" ? "sheet-proof-note--rejected" : ""}`}>
         {submission.status === "pending" ? "Your proof is with the host. The challenge stays open until someone is approved."
           : submission.status === "approved" ? "Approved. Your clue is unlocked."
