@@ -213,11 +213,11 @@ export default function AdminConsole({ onSignOut }: Props) {
   };
 
   const tabs: { id: Tab; label: string; badge?: number }[] = [
-    { id: "review", label: "Review", badge: pendingCount },
     { id: "codes", label: "Team codes" },
-    { id: "board", label: "Board" },
     { id: "clues", label: "Clues" },
     { id: "progress", label: "Progress" },
+    { id: "review", label: "Review", badge: pendingCount },
+    { id: "board", label: "Board" },
     { id: "map", label: "Map" },
   ];
 

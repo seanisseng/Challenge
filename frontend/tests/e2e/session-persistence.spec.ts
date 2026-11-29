@@ -83,45 +83,25 @@ test("team code joins and rejoins the shared pool without a name", async ({page,
   expect(joins).toBe(2);
 });
 
-test("any joined device can rename the team and teammates see the update", async ({page,context},info) => {
+test("joined devices cannot rename the team", async ({page,context}) => {
   const shared={...state(),clues:[{id:'earned',tier:'tier2',title:'Our clue',body:'Preserved',media_url:null,unlocked_at:'2026-11-16'}]};
-  const sockets: import('@playwright/test').WebSocketRoute[]=[];
+  const patches:string[]=[];
   await context.addInitScript(()=>localStorage.setItem('challenge.team-token','shared-team-token'));
-  await context.route(/\/api\//,async route=> {
-    if(route.request().method()==='PATCH') {
-      expect(new URL(route.request().url()).pathname).toBe('/api/team');
-      const name=route.request().postDataJSON().name;
-      if(name==='Taken') {await route.fulfill({status:400,json:{detail:'another team is already using that name'}});return;}
-      shared.team.name=name;
-      shared.progress=shared.progress.map(row=>row.team_id===shared.team.id ? {...row,team_name:name} : row);
-      await route.fulfill({json:{name}});
-      sockets.forEach(ws=>ws.send(JSON.stringify(shared)));
-    } else await route.fulfill({json:shared});
+  await context.route(/\/api\//,async route=>{
+    if(route.request().method()==='PATCH')patches.push(route.request().url());
+    await route.fulfill({json:shared});
   });
   const teammate=await context.newPage();
-  for(const device of [page,teammate]) {
-    await device.routeWebSocket(/\/ws\?/,ws=>{sockets.push(ws);ws.send(JSON.stringify(shared));});
+  for(const device of [page,teammate]){
+    await device.routeWebSocket(/\/ws\?/,ws=>ws.send(JSON.stringify(shared)));
     await device.goto('/');
     await expect(device.locator('.player-identity')).toHaveText('Team 1');
+    await device.getByLabel('Game menu',{exact:true}).click();
+    await expect(device.getByRole('button',{name:'Change team name',exact:true})).toHaveCount(0);
+    await expect(device.getByRole('button',{name:'Refresh game',exact:true})).toBeVisible();
+    await expect(device.getByRole('button',{name:'Help',exact:true})).toBeVisible();
+    expect((await new AxeBuilder({page:device}).analyze()).violations).toEqual([]);
   }
-  await teammate.getByLabel('Game menu',{exact:true}).click();
-  await teammate.getByRole('button',{name:'Change team name',exact:true}).click();
-  const dialog=teammate.getByRole('dialog',{name:'Change team name',exact:true});
-  await dialog.getByLabel('Team name',{exact:true}).fill('Orange Explorers');
-  await expect(dialog.getByRole('button',{name:'Save team name',exact:true})).toBeEnabled();
-  await expect(dialog.getByRole('button',{name:'Save team name',exact:true})).toHaveCSS('opacity','1');
-  expect((await new AxeBuilder({page:teammate}).analyze()).violations).toEqual([]);
-  await teammate.screenshot({path:`artifacts/team-name-dialog-${info.project.name}.png`});
-  await dialog.getByRole('button',{name:'Save team name',exact:true}).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.locator('.player-identity')).toHaveText('Orange Explorers');
-  await expect(teammate.locator('.player-identity')).toHaveText('Orange Explorers');
-  expect(shared.clues).toHaveLength(1);
+  expect(patches).toEqual([]);expect(shared.clues).toHaveLength(1);
   expect(await teammate.evaluate(()=>localStorage.getItem('challenge.team-token'))).toBe('shared-team-token');
-  await teammate.getByLabel('Game menu',{exact:true}).click();
-  await teammate.getByRole('button',{name:'Change team name',exact:true}).click();
-  await dialog.getByLabel('Team name',{exact:true}).fill('Taken');
-  await dialog.getByRole('button',{name:'Save team name',exact:true}).click();
-  await expect(dialog.getByRole('alert')).toContainText('already using');
-  await expect(teammate.locator('.player-identity')).toHaveText('Orange Explorers');
 });

@@ -873,10 +873,6 @@ def signed_url(path: str, expires_in: int = 3600) -> str | None:
     return None
 
 
-def rename_team(team_id: str, name: str) -> str:
-    return rpc("rename_team", {"p_team_id": team_id, "p_name": name})
-
-
 def map_locations(session_id: str) -> list[dict[str, Any]]:
     since=(datetime.now(timezone.utc).timestamp()-120)
     rows=(_select("map_location_shares").select("team_id,device_id,lat,lng,accuracy_m,updated_at,revision,teams!inner(name)")

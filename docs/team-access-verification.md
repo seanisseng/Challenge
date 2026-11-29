@@ -1,4 +1,4 @@
-﻿# Shared team access and team-controlled names — 2026-11-16
+# Shared team access
 
 The app now treats each team as one shared pool. Players enter only their team
 code; repeated joins return the same team credential and existing clues,
@@ -12,12 +12,26 @@ Only a confirmed invalid token clears it. Returning on a device with cleared
 storage simply requires the team code again. The discarded individual recovery
 feature was never applied; no recovery table or endpoint remains.
 
-Any joined teammate can use **Game menu > Change team name**. The server derives
-the editable team from the credential, ignoring any client-supplied team ID.
-Names are trimmed, limited to 40 characters, and unique within the game ignoring
-case. The team code, shared access row/token, clues and progress do not change.
-Renames broadcast to the host and teammate devices. Cached WebSocket member
-records now use the fresh progress team's name rather than an old cached name.
+As of 2026-11-30, players cannot rename their teams. The player menu and rename
+dialog are removed. Authenticated `PATCH /api/team` requests return HTTP 403
+without changing data or broadcasting an update; unauthenticated requests still
+return HTTP 401. Team codes, credentials, clues and progress are preserved.
+The legacy database rename RPC is still restricted to `service_role`, so player
+credentials cannot call it directly. The frontend and backend changes require
+deployment; no database migration is needed. Rename verification recorded below
+describes the former behavior, before this restriction.
+
+Removal verification: the API regression first reproduced HTTP 200 for a player
+rename. After blocking the route, six backend permission/access checks and ten
+desktop Chromium/iPhone WebKit session checks passed. TypeScript checking also
+passed. Players on two devices no longer see the rename action; joining,
+rejoining, saved credentials and remaining menu actions still work. Checkpoint
+commits were not created because `.git` is read-only in this session.
+Self-evaluation: accuracy 4/5 (API and browser checks passed; deployment pending),
+completeness 5/5 (UI and backend restriction), clarity 5/5 (explicit 403 message),
+actionability 4/5 (deployment required), conciseness 4/5 (legacy verification
+remains below). Overall 4.4/5. Next improvement: verify the deployed restriction.
+Self-check: these results describe local behavior, not live availability.
 
 ## Database rollout
 

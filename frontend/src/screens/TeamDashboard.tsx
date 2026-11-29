@@ -8,8 +8,7 @@ import { applyMapEvent,mergeMapSnapshot } from "../lib/gameMap";
 import type { MapEvent } from "../lib/gameMap";
 import "../game-map.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CircleHelp, LayoutGrid, LoaderCircle, LogOut, MoreHorizontal, MapPinned, Pencil, RefreshCw, Ticket, Users, WifiOff } from "lucide-react";
-import { TeamNameDialog } from "../components/TeamNameDialog";
+import { CircleHelp, LayoutGrid, LoaderCircle, LogOut, MoreHorizontal, MapPinned, RefreshCw, Ticket, Users, WifiOff } from "lucide-react";
 import {PlayerTeamCode} from '../components/PlayerTeamCode';
 import { RaceDialog } from "../components/RaceDialog";
 import { CardTable } from "../components/CardTable";
@@ -46,7 +45,6 @@ interface Props {
 
 export default function TeamDashboard({ initialState, onLeave,freshJoin=false }: Props) {
   const [helpOpen, setHelpOpen] = useState(false);
-  const [nameOpen, setNameOpen] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const dismiss = (event: PointerEvent) => {
@@ -271,7 +269,6 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
             <summary aria-label="Game menu"><MoreHorizontal size={24} aria-hidden="true" /></summary>
             <div className="player-menu-panel">
               <button type="button" onClick={() => { menu.current!.open = false; void refresh(); }}><RefreshCw size={18} aria-hidden="true" />Refresh game</button>
-              <button type="button" onClick={() => { menu.current!.open = false; setNameOpen(true); }}><Pencil size={18} aria-hidden="true" />Change team name</button>
               <button type="button" onClick={() => { menu.current!.open = false; setHelpOpen(true); }}><CircleHelp size={18} aria-hidden="true" />Help</button>
               <button type="button" onClick={() => { menu.current!.open = false; leave(); }}><LogOut size={18} aria-hidden="true" />Leave</button>
             </div>
@@ -379,15 +376,14 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
       <ClueNotifications outcome={outcomes[0]} announcements={announcements} onDismissOutcome={dismissOutcome}
         onDismissAnnouncement={dismissAnnouncement} onView={viewReward} />
       <LocationSharingPrompt key={`${state.session.id}:${state.team.id}`} sessionId={state.session.id} teamId={state.team.id} freshJoin={freshJoin}
-        eligible={canStartSharing&&sharing.status==='off'} deferred={Boolean(shrinkNotice)||helpOpen||nameOpen||Boolean(outcomes[0])} onShare={sharing.start}/>
-      {shrinkNotice&&!helpOpen&&!nameOpen&&!outcomes[0]?<RaceDialog title="The playing area has shrunk" eyebrow="PLAYING AREA UPDATE" onClose={()=>setShrinkNotice(null)} footer={<>
+        eligible={canStartSharing&&sharing.status==='off'} deferred={Boolean(shrinkNotice)||helpOpen||Boolean(outcomes[0])} onShare={sharing.start}/>
+      {shrinkNotice&&!helpOpen&&!outcomes[0]?<RaceDialog title="The playing area has shrunk" eyebrow="PLAYING AREA UPDATE" onClose={()=>setShrinkNotice(null)} footer={<>
         <button type="button" className="btn-secondary" onClick={()=>setShrinkNotice(null)}>Got it</button>
         <button type="button" className="btn-primary" onClick={()=>{setShrinkNotice(null);openMap();}}>View map</button>
       </>}>
         <p>Area {shrinkNotice.stage} is now active, with a {shrinkNotice.radius_m/1000} km radius.</p>
         <p>The final location is within the playing area. Open the map to check the updated area.</p>
       </RaceDialog>:null}
-      {nameOpen ? <TeamNameDialog name={state.team.name} onClose={() => setNameOpen(false)} onSaved={() => { setNameOpen(false); void refresh(); }} /> : null}
       {helpOpen ? <RaceDialog title="How to play" eyebrow="RACE CONTROL / FIELD GUIDE" onClose={() => setHelpOpen(false)}>
         <p>Find it. Prove it. Unlock it. Tap a challenge card for its full instructions, then submit your photo proof.</p>
         <p>Choose a challenge and submit photo proof. Challenges stay open to every team until the host approves a submission. The first approved team wins that challenge’s clue.</p>

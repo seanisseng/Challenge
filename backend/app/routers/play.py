@@ -14,7 +14,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from app import repo, snapshots
 from app.config import get_settings
 from app.deps import current_member
-from app.models import JoinRequest, TeamNameRequest
+from app.models import JoinRequest
 from app.realtime import hub
 
 router = APIRouter(prefix="/api", tags=["play"])
@@ -125,8 +125,6 @@ def clues(member: dict[str, Any] = Depends(current_member)) -> list[dict[str, An
 
 
 @router.patch("/team")
-def rename_team(payload: TeamNameRequest, background: BackgroundTasks,
-                member: dict[str, Any] = Depends(current_member)) -> dict[str, str]:
-    name = repo.rename_team(member["team"]["id"], payload.name)
-    background.add_task(hub.broadcast, member["session"]["id"])
-    return {"name": name}
+def rename_team(member: dict[str, Any] = Depends(current_member)) -> None:
+    # Keep a clear rejection for old clients with the former rename menu.
+    raise HTTPException(status_code=403, detail='Players cannot change team names.')

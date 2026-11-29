@@ -183,7 +183,7 @@ All are `SECURITY DEFINER` and executable only by `service_role`.
 | `generate_join_code()` | 6 chars from a 32-char alphabet with no `0/O/1/I/L` |
 | `create_session(name, team_count, task_limit?, room_code?)` | Creates team slots and a hidden, prepopulated challenge board |
 | `join_team(join_code, member_name?)` | Returns shared team access; legacy name argument is ignored |
-| `rename_team(team_id, name)` | Renames the authenticated team without changing access or progress |
+| `rename_team(team_id, name)` | Legacy service-role-only maintenance RPC; player rename API requests are forbidden |
 | `submit_proof(team_id, member_id, challenge_id, photo_path, photo_url?)` | Creates a pending submission |
 | `approve_submission(submission_id, note?)` | Claims the challenge, grants the clue, rejects rivals, refills |
 | `reject_submission(submission_id, note?)` | Rejects; reopens the board if it was the last pending |

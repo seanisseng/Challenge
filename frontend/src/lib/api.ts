@@ -385,11 +385,6 @@ export function adminSocketUrl(token: string, sessionId: string): string {
 }
 
 
-export function renameTeam(name: string): Promise<{ name: string }> {
-  return request("/api/team", { method: "PATCH", body: { name: name.trim() } });
-}
-
-
 export function configureMap(sessionId:string,plan:{finish:MapPoint;stages:MapStage[]}) {return request(`/api/admin/sessions/${sessionId}/map`,{method:'PUT',body:plan});}
 export function startMapTimer(sessionId:string) {return request(`/api/admin/sessions/${sessionId}/map/start`,{method:'POST'});}
 export function pauseMapTimer(sessionId:string) {return request(`/api/admin/sessions/${sessionId}/map/pause`,{method:'POST'});}

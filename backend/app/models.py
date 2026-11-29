@@ -40,7 +40,3 @@ class ChallengeCreateRequest(BaseModel):
     completion_condition: str = Field(min_length=1, max_length=400)
     clue_tier: str = Field(pattern="^tier[123]$")
     sort_order: int = 0
-
-
-class TeamNameRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=40)
