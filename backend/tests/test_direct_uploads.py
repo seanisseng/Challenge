@@ -44,7 +44,7 @@ def test_probe_failure_never_marks_video_verified(monkeypatch):
     row={'id':'upload','verified_at':None,'content_type':'video/mp4'}
     monkeypatch.setattr(direct_uploads,'get_upload',lambda *_:row)
     monkeypatch.setattr(direct_uploads,'download_upload',lambda _,path:path.write_bytes(b'video'))
-    monkeypatch.setattr(direct_uploads,'inspect_video',Mock(side_effect=HTTPException(400,'Videos must be 30 seconds or shorter')))
+    monkeypatch.setattr(direct_uploads,'inspect_video',Mock(side_effect=HTTPException(400,'Videos must be 60 seconds or shorter')))
     update=Mock();monkeypatch.setattr(repo,'_select',update)
     with pytest.raises(HTTPException):direct_uploads.verify_upload('upload','team')
     update.assert_not_called()

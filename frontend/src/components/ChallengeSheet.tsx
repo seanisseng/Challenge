@@ -34,6 +34,19 @@ export function ChallengeSheet({ challenge, busy, error, trigger, onClose, onUpl
   const [sending,setSending]=useState(false);
   const submitLock=useRef(false);
   const submitting=busy||sending;
+  const [estimatedProgress,setEstimatedProgress]=useState(0);
+  useEffect(()=>{
+    if(!submitting){setEstimatedProgress(0);return;}
+    const started=performance.now();
+    // This is an estimate for the whole submission, including server work.
+    const timer=window.setInterval(()=>{
+      const elapsed=performance.now()-started;
+      const estimate=elapsed<800?elapsed/800*50:50+45*(1-Math.exp(-(elapsed-800)/45_000));
+      setEstimatedProgress(Math.min(95,Math.floor(estimate)));
+    },100);
+    return()=>window.clearInterval(timer);
+  },[submitting]);
+  const displayedProgress=uploadProgress===100?100:estimatedProgress;
   const submitDisabled=preparing||submitting||draftLoading||pending||challenge.status==='claimed'||Boolean(draftError(draft));
   const close=()=>{if(!submitting)onClose();};
   const submit=async()=>{
@@ -123,8 +136,8 @@ export function ChallengeSheet({ challenge, busy, error, trigger, onClose, onUpl
         onClick={()=>void submit()}>
         {pending?'Awaiting host review':submitting?'Sending…':'Submit'}
       </button></div>
-      {submitting?<div className="proof-upload-status"><progress max={100} value={uploadProgress} aria-label="Upload progress"/>
-        <p role="status">{uploadProgress<100?`Uploading and verifying: ${uploadProgress}%`:'Uploads verified. Saving your proof…'}</p>
+      {submitting?<div className="proof-upload-status"><progress max={100} value={displayedProgress} aria-label="Upload progress"/>
+        <p role="status">{displayedProgress<100?`Estimated progress: ${displayedProgress}%`:'Submission saved. Updating your game…'}</p>
         <button type="button" className="btn-secondary" onClick={onCancelUpload}>Cancel upload</button>
       </div>:null}
       <p>First approved submission wins the clue.</p>

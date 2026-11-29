@@ -3,11 +3,11 @@ from pathlib import Path
 import pytest
 import imageio_ffmpeg
 from fastapi import HTTPException
-from app.video import prepare_video,copy_limited,MAX_VIDEO_OUTPUT
+from app.video import prepare_video,inspect_video,copy_limited,MAX_VIDEO_OUTPUT
 from io import BytesIO
 
 def make_video(path:Path,seconds:int):
-    result=subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','lavfi','-i','color=c=blue:s=64x64:r=1','-t',str(seconds),'-c:v','libx264','-pix_fmt','yuv420p',str(path)],capture_output=True,timeout=30)
+    result=subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','lavfi','-i','color=c=blue:s=64x64:r=30','-t',str(seconds),'-c:v','libx264','-pix_fmt','yuv420p',str(path)],capture_output=True,timeout=30)
     assert result.returncode==0
 
 def test_a_short_phone_video_becomes_a_playable_bounded_mp4(tmp_path):
@@ -15,14 +15,19 @@ def test_a_short_phone_video_becomes_a_playable_bounded_mp4(tmp_path):
     original=source.read_bytes();duration=prepare_video(source,output,'video/mp4')
     assert duration==2;assert 0<output.stat().st_size<=MAX_VIDEO_OUTPUT;assert source.read_bytes()==original
 
-def test_videos_longer_than_thirty_seconds_are_rejected(tmp_path):
-    source=tmp_path/'long.mp4';make_video(source,31)
-    with pytest.raises(HTTPException,match='30 seconds'):
+def test_videos_longer_than_sixty_seconds_are_rejected(tmp_path):
+    source=tmp_path/'long.mp4';make_video(source,61)
+    with pytest.raises(HTTPException,match='60 seconds'):
         prepare_video(source,tmp_path/'upload.mp4','video/mp4')
+    with pytest.raises(HTTPException,match='60 seconds'):
+        inspect_video(source,require_compatible=True)
 
-def test_thirty_second_video_is_accepted(tmp_path):
-    source=tmp_path/'half-minute.mp4';output=tmp_path/'upload.mp4';make_video(source,30)
-    assert prepare_video(source,output,'video/mp4')==30
+def test_sixty_second_video_is_accepted_without_truncation(tmp_path):
+    source=tmp_path/'minute.mp4';output=tmp_path/'upload.mp4';make_video(source,60)
+    assert inspect_video(source,require_compatible=True)==60
+    assert prepare_video(source,output,'video/mp4')==60
+    # Frame-rate conversion may round the final frame; never cut back to 30s.
+    assert 59.9<=inspect_video(output,require_compatible=True)<=60
     assert 0<output.stat().st_size<=MAX_VIDEO_OUTPUT
 
 def test_source_copy_enforces_size_and_rejects_empty_files(tmp_path):

@@ -21,6 +21,32 @@
 .map-main-timer > strong { display: block; margin-top: var(--space-1); color: var(--color-ink); font: 700 clamp(48px,5vw,80px)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .map-main-timer--warning > strong { color: var(--color-danger); }
 .map-main-timer--paused > strong { color: var(--color-muted); }
+.map-host.map-plan-editor { margin: 0; padding: 0; border: 0; background: transparent; }
+.map-host-workspace { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--space-4); margin-top: var(--space-4); align-items: start; }
+.map-host-map { min-width: 0; }
+.map-host .game-map-canvas { height: clamp(320px,48dvh,580px); min-height: 320px; }
+.map-host .map-status-strip { padding-top: 0; }
+.map-host .map-legend { gap: 8px 16px; font-size: 12px; }
+.map-host .map-main-timer { min-width: 180px; padding: var(--space-3) var(--space-4); }
+.map-host .map-main-timer > strong { font-size: 44px; }
+.map-host .map-live-controls { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); }
+.map-host .map-host-heading .race-eyebrow { margin: 0 0 var(--space-2); font-size: 11px; }
+.map-host .map-host-heading h2 + p { margin: var(--space-2) 0 0; }
+.map-host .map-live-controls .map-plan-actions { margin-top: var(--space-2); }
+.map-host .map-settings-panel { margin-top: var(--space-4); border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); }
+.map-host .map-settings-panel > summary { box-sizing: border-box; width: 100%; gap: var(--space-3); padding: var(--space-4); color: var(--color-ink); font-size: 15px; }
+.map-host .map-settings-panel > summary > span:last-child { margin-left: auto; color: var(--color-muted); font-size: 12px; font-weight: 400; }
+.map-host .map-settings-content { padding: 0 var(--space-4) var(--space-4); }
+.map-host .map-team-visibility { padding: 0; }
+.map-host .map-settings-content .map-settings-heading { margin-top: 0; padding-top: var(--space-3); }
+.map-host .map-settings-content .map-roster { margin-bottom: 0; padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--color-line); border-radius: 0; }
+@media (min-width: 1100px) {
+  .map-host-workspace { grid-template-columns: minmax(0,1fr) 400px; gap: var(--space-6); }
+  .map-host .game-map-canvas { height: clamp(420px,55dvh,620px); }
+}
+@media (max-width: 1099px) {
+  .map-host .map-live-controls { order: -1; }
+}
 @media (max-width: 639px) { .map-host-heading { grid-template-columns: minmax(0,1fr); gap: var(--space-4); }.map-main-timer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; text-align: left; padding: var(--space-3) var(--space-4); }.map-main-timer > strong { margin: 0; } }
 .map-status-strip,.map-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 0; font-size: 14px; }
 .map-status-strip { justify-content: space-between; font-weight: 650; }

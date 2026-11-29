@@ -11,6 +11,7 @@ export function HostMap({sessionId,status,data,onReload,teamNames}:{sessionId:st
  const [stages,setStages]=useState<MapStage[]>(data?.plan?.stages??[]);
  const [finish,setFinish]=useState<MapPoint|null>(data?.finish??null);
  const [selection,setSelection]=useState<number|'finish'>('finish');
+ const [settingsOpen,setSettingsOpen]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const [now,setNow]=useState(Date.now());
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
@@ -26,41 +27,37 @@ export function HostMap({sessionId,status,data,onReload,teamNames}:{sessionId:st
  const locked=Boolean(data?.started_at||(data?.stage_index??0)>0);
  const dirty=JSON.stringify([stages,finish])!==JSON.stringify([data?.plan?.stages??[],data?.finish??null]);
  const change=(index:number,patch:Partial<MapStage>)=>setStages(rows=>rows.map((row,i)=>i===index?{...row,...patch}:row));
- const choose=(point:MapPoint)=>{if(locked)return;selection==='finish'?setFinish(point):change(selection,point);};
+ const choose=(point:MapPoint)=>{if(locked||!settingsOpen)return;selection==='finish'?setFinish(point):change(selection,point);};
  const run=async(action:()=>Promise<unknown>)=>{setBusy(true);setError(null);try{await action();await onReload();}catch(error){setError(error instanceof ApiError?error.message:'Could not update the map.');}finally{setBusy(false);}};
  const selected=typeof selection==='number'?stages[selection]:stages[0];
  const preview:GameMapState={configured:Boolean(stages.length),initial_area:stages[0]??null,area:selected??stages[0]??null,stage_index:0,stage_count:stages.length,locations,started_at:null,next_shrink_at:null,server_time:data?.server_time??new Date().toISOString()};
- return <section className="map-host"><div className="map-host-heading"><div><p className="race-eyebrow">RACE CONTROL / PLAYING AREA</p><h2>Narrow the search area.</h2>
+ return <section className="map-host map-plan-editor"><div className="map-host-heading"><div><p className="race-eyebrow">RACE CONTROL / PLAYING AREA</p><h2>Playing area</h2>
   <p>The final location is within the playing area. Its exact position is visible to the host only.</p></div>
   <div className={`map-main-timer ${data?.paused_at?'map-main-timer--paused':clock.warning?'map-main-timer--warning':''}`} role="group" aria-label="Next shrink countdown">
    <span>{clock.remaining!==null?`${data?.paused_at?'Paused':'Next shrink'} · Stage ${(clock.nextStage??0)+1}`:finalZone?'Final zone':!data?.started_at||status!=='active'?'Countdown stopped':data?.paused_at?'Countdown paused':'Manual shrink'}</span>
    <strong>{clock.remaining!==null?clockText(clock.remaining):finalZone?'00:00':'--:--'}</strong>
   </div></div>
+  <div className="map-host-workspace"><div className="map-host-map">
   <div className="map-status-strip"><span>{data?.configured?`Area ${data.stage_index+1} of ${data.stage_count}`:'Playing area has not been saved'}</span></div>
-  <Suspense fallback={<p role="status">Loading map...</p>}><MapCanvas data={locked&&data?{...data,locations}:preview} finish={finish} preview={stages.slice(locked?(data?.stage_index??0)+1:1)} onChoose={choose} teamNames={teamNames}/></Suspense>
+  <Suspense fallback={<p role="status">Loading map...</p>}><MapCanvas data={data?.configured&&(!settingsOpen||locked)?{...data,locations}:preview} finish={finish} preview={stages.slice(locked?(data?.stage_index??0)+1:1)} onChoose={settingsOpen&&!locked?choose:undefined} teamNames={teamNames}/></Suspense>
   <div className="map-legend"><span className="map-legend-initial">Starting area</span><span className="map-legend-current">Current / selected area</span><span className="map-legend-future">Upcoming shrink zones</span><span>Red dot: destination, host only</span></div>
-  <section className="map-team-visibility" aria-labelledby="team-visibility-title"><h3 id="team-visibility-title">Team location visibility</h3>
-   <p>Choose which teams appear on other players’ maps. The host and each team can still see their own shared locations. This does not announce arrivals or end the game.</p>
-   <ul>{Object.entries(teamNames).map(([teamId,name])=>{
-    const visible=!(data?.hidden_team_ids??[]).includes(teamId);
-    return <li key={teamId}><label><input type="checkbox" checked={visible} disabled={busy} aria-label={`Show ${name} to other players`} onChange={event=>void run(()=>setTeamLocationVisibility(sessionId,teamId,event.target.checked))}/><strong>{name}</strong><span>{visible?'Shown to other players':'Hidden from other players'}</span></label></li>;
-   })}</ul>
-  </section>
-  <div className="map-plan-editor"><div className="map-plan-heading"><h3>Area and shrink schedule</h3>
+  </div><section className="map-live-controls"><div className="map-plan-heading"><h3>Area controls</h3>
    <div className="map-plan-actions">
-    {!data?.started_at?<button type="button" className="btn-primary" disabled={busy||dirty||!data?.configured||status!=='active'} onClick={()=>void run(()=>startMapTimer(sessionId))}><Play size={16} aria-hidden="true"/>Start shrink countdown</button>:null}
+    {!data?.started_at?<button type="button" className="btn-secondary" disabled={busy||dirty||!data?.configured||status!=='active'} onClick={()=>void run(()=>startMapTimer(sessionId))}><Play size={16} aria-hidden="true"/>Start shrink countdown</button>:null}
     {data?.started_at?<button type="button" className="btn-secondary" disabled={busy||dirty||status!=='active'||(finalZone&&!data.paused_at)} onClick={()=>void run(()=>data.paused_at?resumeMapTimer(sessionId):pauseMapTimer(sessionId))}>{data.paused_at?<Play size={16} aria-hidden="true"/>:<Pause size={16} aria-hidden="true"/>}{data.paused_at?'Resume shrink timer':'Pause shrink timer'}</button>:null}
     <button type="button" className="btn-primary" disabled={busy||dirty||!data?.configured||!['lobby','active'].includes(status)||data.stage_index>=data.stage_count-1} onClick={()=>void run(()=>shrinkMapArea(sessionId))}><Minimize2 size={16} aria-hidden="true"/>Shrink area</button>
     {locked?<button type="button" className="btn-secondary" disabled={busy} onClick={()=>{if(window.confirm('Reset the shrink timer and restore the starting area?'))void run(()=>resetMapTimer(sessionId));}}><RotateCcw size={16} aria-hidden="true"/>Reset shrink timer</button>:null}
    </div>
   </div>
-   <ShrinkTimeline data={data} stages={stages} now={serverNow} disabled={busy||dirty||status!=='active'} onSeek={seconds=>run(()=>seekMapTimer(sessionId,seconds))}/>
+   {dirty?<p className="map-save-hint" role="status">Save your changes in Zone settings to enable area controls.</p>:null}
+   <ShrinkTimeline data={data} stages={stages} now={serverNow} disabled={busy||dirty||!data?.configured||!['lobby','active'].includes(status)} onSeek={seconds=>run(()=>seekMapTimer(sessionId,seconds))}/>
    {error?<p role="alert">{error}</p>:null}
-   <div className="map-settings-heading"><div><h4>Zone settings</h4><p>Minutes from countdown start. Leave blank for manual stages.</p></div>
+  </section></div>
+  <details className="map-zone-settings map-settings-panel" onToggle={event=>setSettingsOpen(event.currentTarget.open)}><summary><span>Zone settings</span><span>{stages.length} zones{dirty?" ? Unsaved changes":""}</span></summary><div className="map-settings-content">
+   <div className="map-settings-heading"><div><h4>Saved zones</h4><p>Minutes from countdown start. Leave blank for manual stages.</p></div>
    <div className="map-plan-actions"><button type="button" className="btn-secondary" disabled={locked||busy||!stages.length||stages.length>=12} onClick={()=>setStages(rows=>[...rows,{...rows[rows.length-1],radius_m:Math.max(100,rows[rows.length-1].radius_m*.6),after_seconds:null}])}><Plus size={16} aria-hidden="true"/>Add shrink stage</button>
     <button type="button" className="btn-primary" disabled={locked||busy||!finish||!stages.length} onClick={()=>void run(()=>configureMap(sessionId,{finish:finish!,stages}))}><Save size={16} aria-hidden="true"/>{busy?'Saving...':'Save playing area'}</button></div>
    </div>
-   {dirty?<p className="map-save-hint" role="status">Save changes to enable countdown controls.</p>:null}
    <div className="map-destination-settings">
    <button type="button" className="btn-secondary" disabled={locked} aria-pressed={selection==='finish'} onClick={()=>setSelection('finish')}><MapPin size={16} aria-hidden="true"/>Pick destination on map</button>
 
@@ -79,8 +76,15 @@ export function HostMap({sessionId,status,data,onReload,teamNames}:{sessionId:st
     <details><summary>Center coordinates</summary><div className="map-form-grid"><label>Latitude<input aria-label={`Stage ${index+1} latitude`} className="field" type="number" step="any" value={stage.lat} onChange={e=>change(index,{lat:Number(e.target.value)})}/></label><label>Longitude<input aria-label={`Stage ${index+1} longitude`} className="field" type="number" step="any" value={stage.lng} onChange={e=>change(index,{lng:Number(e.target.value)})}/></label></div></details>
    </fieldset>)}
    </div>
-   {status!=='active'?<p>Start the game before starting the shrink countdown.</p>:null}
-  </div>
+   {status==='lobby'?<p>You can shrink manually now. Start the game to use the countdown.</p>:null}
+  </div></details>
+  <details className="map-team-visibility map-settings-panel"><summary><span>Team visibility &amp; locations</span><span>{trackers.length} sharing</span></summary><div className="map-settings-content">
+   <p>Choose which teams appear on other players’ maps. The host and each team can still see their own shared locations. This does not announce arrivals or end the game.</p>
+   <ul>{Object.entries(teamNames).map(([teamId,name])=>{
+    const visible=!(data?.hidden_team_ids??[]).includes(teamId);
+    return <li key={teamId}><label><input type="checkbox" checked={visible} disabled={busy} aria-label={`Show ${name} to other players`} onChange={event=>void run(()=>setTeamLocationVisibility(sessionId,teamId,event.target.checked))}/><strong>{name}</strong><span>{visible?'Shown to other players':'Hidden from other players'}</span></label></li>;
+   })}</ul>
   <section className="map-roster"><h3>Shared locations ({trackers.length} team{trackers.length===1?'':'s'})</h3><ul>{trackers.map(point=><li key={point.team_id}><strong>{teamNames[point.team_id]??point.team_name}</strong><span>{point.device_count} device{point.device_count===1?'':'s'} &middot; Estimated area {Math.round(point.accuracy_m)} m</span></li>)}</ul></section>
+  </div></details>
  </section>;
 }

@@ -97,7 +97,7 @@ frontend's exact origin (comma-separated for multiple origins).
 
 For direct video uploads, apply migration 32 after the earlier migrations and
 set a backend-only `CRON_SECRET` in Vercel Production. Videos are limited to
-30 seconds, prepared on the device, then transferred directly to private
+60 seconds, prepared on the device, then transferred directly to private
 Supabase Storage in resumable chunks. See
 [direct-upload deployment](docs/submission-evidence.md#direct-uploads-migration-32)
 for migration, cleanup and device-verification steps.

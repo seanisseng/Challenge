@@ -52,7 +52,7 @@ export function SubmissionComposer({draft,onChange,disabled,onPreparingChange}:{
    <input ref={input} type="file" multiple accept={MEDIA_ACCEPT} className="hidden" aria-label="Attach images or videos" disabled={disabled||preparing} onChange={event=>{void attach(Array.from(event.target.files??[]));event.target.value='';}}/>
    <button type="button" className="btn-secondary proof-add" disabled={disabled||preparing} onClick={()=>input.current?.click()}><Paperclip size={18} aria-hidden="true"/>Add images or videos</button>
    {preparing?<><p role="status">{preparationMessage}</p><button type="button" className="btn-secondary" onClick={()=>preparation.current?.abort()}>Cancel preparation</button></>:null}
-   <p className="proof-limits">Up to 10 files. Videos: 30 seconds maximum, prepared to fit within 45 MiB each. Sources up to 200 MiB. Photos are resized for faster uploads; originals stay on your device. Larger videos may take a while to prepare.</p>
+   <p className="proof-limits">Up to 10 files. Videos: 60 seconds maximum, prepared to fit within 45 MiB each. Sources up to 200 MiB. Photos are resized for faster uploads; originals stay on your device. Larger videos may take a while to prepare.</p>
   {error?<p role="alert" className="sheet-error">{error}</p>:null}
   {previews.length?<ul className="proof-previews" aria-label="Attached files">{previews.map(({file,url},index)=><li key={url}>
    <AttachmentPreview file={file} url={url}/><div><strong>{file.name}</strong><span>{(file.size/1024/1024).toFixed(1)} MiB{mediaType(file).startsWith('video/')?' · Prepared upload copy':''}</span>

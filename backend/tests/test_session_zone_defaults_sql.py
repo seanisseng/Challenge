@@ -1,5 +1,25 @@
 import json
+import pytest
 from app.game_map import default_plan
+
+
+@pytest.mark.parametrize('status',['lobby','active'])
+def test_timeline_stage_selection_keeps_unstarted_timer_stopped(full_database,status):
+    sql=full_database
+    session=sql("select session_id from create_session('Manual timeline',2,6)").stdout.strip()
+    try:
+        sql(f"update game_sessions set status='{status}' where id='{session}'")
+        for position,stage in ((3600,1),(7200,2),(0,0)):
+            sql(f"select seek_map_timer('{session}',{position})")
+            assert sql(f"select map_stage_floor={stage} and map_started_at is null and map_paused_at is null from game_sessions where id='{session}'").stdout.strip()=='t'
+        for position in (-1,7201):
+            assert sql(f"select seek_map_timer('{session}',{position})",check=False).returncode!=0
+        sql(f"update game_sessions set status='ended' where id='{session}'")
+        assert sql(f"select seek_map_timer('{session}',3600)",check=False).returncode!=0
+        for role in ('anon','authenticated'):
+            assert sql(f"set role {role};select seek_map_timer('{session}',3600)",check=False).returncode!=0
+    finally:
+        sql(f"delete from game_sessions where id='{session}'")
 
 
 def test_new_sessions_save_zones_even_when_column_defaults_are_missing(full_database):

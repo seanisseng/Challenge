@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {videoPreparationError,shouldCompressVideo} from '../src/lib/videoPolicy.ts';
 
-test('30-second limit rejects longer clips without trimming',()=>{
+test('60-second limit rejects longer clips without trimming',()=>{
  assert.equal(videoPreparationError(30,1000),null);
- assert.ok(videoPreparationError(30.1,1000));
+ assert.equal(videoPreparationError(60,1000),null);
+ assert.match(videoPreparationError(60.1,1000)!,/60 seconds/);
  assert.ok(videoPreparationError(NaN,1000));
  assert.ok(videoPreparationError(0,1000));
  assert.ok(videoPreparationError(10,200*1024**2+1));

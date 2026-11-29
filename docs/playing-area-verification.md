@@ -29,6 +29,44 @@ advance after a timed transition does not repeat the same stage. It preserves
 remaining absolute deadlines. Reset clears both the clock and manual floor.
 Host must save edited geometry/times before starting or manually shrinking.
 
+## Admin map cleanup and manual timeline stages (29 November 2026)
+
+The desktop view places the map beside a compact area-control panel. Narrow
+screens put the controls first, above the map. Zone settings and team visibility
+are collapsed by default; shared locations are grouped with team visibility.
+Opening Zone settings enables map picking. Browsing the map with settings closed
+cannot accidentally change the destination or disable controls with unsaved edits.
+Unsaved edits show a message beside the disabled area controls.
+
+Timeline Shrink/Restore buttons can select a saved stage in lobby or active
+games without starting the countdown. The time slider still requires a started
+clock. Apply `backend/supabase/migrations/20260101000036_manual_timeline_shrink.sql`
+before deploying the updated frontend. The migration preserves null start/pause
+timestamps for stopped timers, requires exact saved stage times when stopped,
+and retains running/paused seek behavior, session locking, bounded positions and
+service-role-only permissions. Migration 36 was applied to hosted project
+`ceqfgjqwvuqhtsbmxfdn` on 2026-11-29 as version `20261129155020`
+(`manual_timeline_shrink`). Hosted checks verified lobby/active stage selection
+with stopped clocks, running/paused seeking and service-only permissions. The
+verification game was rolled back before committing the migration; the committed
+function definition was then checked. The updated UI still needs deployment.
+
+TDD evidence: initial browser checks failed on disabled stage buttons and the
+missing collapsed-settings state; the new local SQL regression failed because
+the clock had not started. After implementation, lobby/active stage selection,
+reload persistence, disabled slider, existing countdown/pause/seek controls,
+zone editing and team visibility passed in Chromium and iPhone WebKit. The
+backend map API/SQL suites passed, as did all 50 frontend unit tests. Screenshot
+inspection and accessibility checks covered both layouts with no page overflow.
+TDD checkpoint commits were not created because `.git` is read-only here.
+
+Self-evaluation: accuracy 4/5 (local SQL and browser emulation; live deployment
+untested), completeness 5/5 (manual buttons and UI cleanup implemented), clarity
+5/5 (live controls separated from optional settings), actionability 4/5 (migration
+and deployment remain), conciseness 4/5 (operational evidence adds detail).
+Overall 4.4/5. Next improvement: verify the deployed controls on an actual phone.
+Self-check: this assessment distinguishes local verification from live behavior.
+
 ## Accepted behavior
 
 - OpenStreetMap with Leaflet, visible attribution, no Google key or billing.

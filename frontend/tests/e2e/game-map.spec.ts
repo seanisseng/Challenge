@@ -6,9 +6,57 @@ test.beforeEach(async({page})=>{
  // Exercise the vector renderer without depending on a public tile server.
  await page.route('**/game-map-style.json',route=>route.fulfill({json:{version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#f3f1ef'}}]}}));
 });
+test('admin map keeps controls visible and settings tucked away',async({page},info)=>{
+ const fixture=await installBoardFixture(page);
+ fixture.state.map={...publicMap(),plan:{stages:[stage0,stage1]},finish:{lat:1.3,lng:103.9}};
+ await page.goto('/admin');await page.getByRole('button',{name:'Map',exact:true}).click();
+ await expect(page.locator('.map-zone-settings')).not.toHaveAttribute('open');
+ await expect(page.locator('.map-team-visibility')).not.toHaveAttribute('open');
+ await expect(page.getByRole('spinbutton',{name:'Stage 2 radius (km)',exact:true})).toBeHidden();
+ const shrink=page.getByRole('button',{name:'Shrink area',exact:true});
+ await expect(shrink).toBeInViewport();await expect(shrink).toBeEnabled();
+ await page.getByRole('region',{name:'Playing area map'}).click({position:{x:120,y:120}});
+ await expect(shrink).toBeEnabled();
+ await page.locator('.map-zone-settings > summary').click();
+ await expect(page.getByRole('spinbutton',{name:'Stage 2 radius (km)',exact:true})).toBeVisible();
+ await page.locator('.map-zone-settings > summary').click();
+ await page.locator('.map-team-visibility > summary').click();
+ await expect(page.getByRole('checkbox',{name:'Show Team 1 to other players',exact:true})).toBeVisible();
+ await page.locator('.map-team-visibility > summary').click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect((await new AxeBuilder({page}).include('.map-host').analyze()).violations).toEqual([]);
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.screenshot({path:`artifacts/admin-map-clean-${info.project.name}.png`,fullPage:true});
+});
 const stage0={lat:1.31,lng:103.9,radius_m:5000,after_seconds:0};
 const stage1={lat:1.30,lng:103.9,radius_m:1500,after_seconds:600};
 const publicMap=()=>({configured:true,initial_area:stage0,area:stage0,stage_index:0,stage_count:2,started_at:null,next_shrink_at:null,server_time:new Date().toISOString(),locations:[] as any[]});
+
+for(const status of ['lobby','active'] as const){
+test(`timeline shrink works in ${status} without starting the countdown`,async({page})=>{
+ const fixture=await installBoardFixture(page);fixture.state.session.status=status;
+ fixture.state.map={...publicMap(),plan:{stages:[stage0,stage1]},finish:{lat:1.3,lng:103.9}};
+ const calls:string[]=[];
+ await page.route('**/api/admin/sessions/*/map/*',async route=>{
+  const path=new URL(route.request().url()).pathname;calls.push(path);
+  if(!path.endsWith('/map/seek')){await route.abort();return;}
+  expect(route.request().postDataJSON()).toEqual({elapsed_seconds:600});
+  fixture.state.map!.stage_index=1;fixture.state.map!.area=stage1;
+  await route.fulfill({json:{ok:true}});fixture.push();
+ });
+ await page.goto('/admin');await page.getByRole('button',{name:'Map',exact:true}).click();
+ const shrink=page.getByRole('button',{name:'Shrink to stage 2 at 10 minutes',exact:true});
+ await expect(shrink).toBeEnabled();await shrink.click();
+ await expect(page.getByText('Area 2 of 2',{exact:true})).toBeVisible();
+ await expect(page.getByRole('slider',{name:'Shrink countdown position'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Pause shrink timer',exact:true})).toHaveCount(0);
+ expect(calls).toEqual(['/api/admin/sessions/design-session/map/seek']);
+ expect(fixture.state.map!.started_at).toBeNull();
+ await page.reload();await page.getByRole('button',{name:'Map',exact:true}).click();
+ await expect(page.getByText('Area 2 of 2',{exact:true})).toBeVisible();
+ await expect(page.getByRole('slider',{name:'Shrink countdown position'})).toBeDisabled();
+});
+}
 
 test('saved zones can shrink in the lobby before the countdown starts',async({page})=>{
  const fixture=await installBoardFixture(page);
@@ -29,6 +77,7 @@ test('saved zones can shrink in the lobby before the countdown starts',async({pa
  expect(shrinks).toBe(1);expect(fixture.state.map!.started_at).toBeNull();
  await page.reload();await page.getByRole('button',{name:'Map',exact:true}).click();
  await expect(page.getByText('Area 2 of 2',{exact:true})).toBeVisible();
+ await page.locator('.map-zone-settings > summary').click();
  await expect(page.getByRole('spinbutton',{name:'Stage 2 radius (km)',exact:true})).toHaveValue('1.5');
 });
 async function install(page:any,denied=false,fresh=false) {
@@ -113,10 +162,12 @@ test('host can hide and restore a team without ending the game',async({page})=>{
  });
  await page.goto('/admin');await page.getByRole('button',{name:'Map',exact:true}).click();
  const checkbox=page.getByRole('checkbox',{name:'Show Team 1 to other players',exact:true});
+ await page.locator('.map-team-visibility > summary').click();
  await expect(checkbox).toBeChecked();await checkbox.click();await expect(checkbox).not.toBeChecked();
  await expect(page.getByText('Hidden from other players',{exact:true})).toBeVisible();
  expect(fixture.state.session.status).toBe('active');
- await page.reload();await page.getByRole('button',{name:'Map',exact:true}).click();await expect(checkbox).not.toBeChecked();
+ await page.reload();await page.getByRole('button',{name:'Map',exact:true}).click();
+ await page.locator('.map-team-visibility > summary').click();await expect(checkbox).not.toBeChecked();
  await checkbox.click();await expect(checkbox).toBeChecked();expect(writes).toEqual([false,true]);
  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -322,6 +373,7 @@ test('host sees new-game defaults and can schedule or immediately shrink through
  await page.routeWebSocket(/\/ws\?/,ws=>{socket=ws;ws.send(JSON.stringify(host));});
  await page.goto('/admin');await page.getByRole('button',{name:'Map',exact:true}).click();
  await expect(page.getByRole('region',{name:'Playing area map'})).toBeVisible();
+ await page.locator('.map-zone-settings > summary').click();
  await expect(page.getByRole('spinbutton',{name:'Stage 1 radius (km)',exact:true})).toHaveValue('7');
  await expect(page.getByRole('spinbutton',{name:'Stage 2 radius (km)',exact:true})).toHaveValue('5');
  await expect(page.getByRole('spinbutton',{name:'Stage 3 radius (km)',exact:true})).toHaveValue('3');
@@ -436,12 +488,13 @@ test('host timeline supports live countdown, keyboard, dragging, reset and stage
  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Reset shrink timer',exact:true}).click();
  await expect(slider).toBeDisabled();await expect(slider).toHaveAttribute('aria-valuenow','0');
  await expect(page.locator('.map-main-timer strong')).toHaveText('--:--');
- await expect(page.getByRole('button',{name:'Shrink to stage 2 at 10 minutes',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Shrink to stage 2 at 10 minutes',exact:true})).toBeEnabled();
  await expect(page.locator('.shrink-timeline')).toHaveClass(/stopped/);
  await page.getByRole('button',{name:'Start shrink countdown',exact:true}).click();await expect(slider).toBeEnabled();
  await page.getByRole('button',{name:'Shrink area',exact:true}).click();
  await expect.poll(async()=>Number(await slider.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(600);
  expect((await new AxeBuilder({page}).include('.map-plan-editor').analyze()).violations).toEqual([]);
+ await page.locator('.map-zone-settings > summary').click();
  await expect(page.getByRole('button',{name:'Save playing area',exact:true})).toBeDisabled();
  await page.getByRole('spinbutton',{name:'Stage 2 after (minutes)',exact:true}).scrollIntoViewIfNeeded();
  await page.locator('.map-plan-editor').screenshot({path:`artifacts/shrink-timeline-${info.project.name}.png`,style:'.race-host-header{visibility:hidden}'});

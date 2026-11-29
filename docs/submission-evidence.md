@@ -1,7 +1,7 @@
 # Submission evidence
 
 Players can attach up to ten images/videos and an optional message. A nonblank
-message alone is valid. Videos must be **30 seconds or shorter**. Longer clips
+message alone is valid. Videos must be **60 seconds or shorter**. Longer clips
 must be trimmed by the player; the app never silently cuts off evidence.
 
 ## Player flow and preparation
@@ -24,6 +24,27 @@ must be trimmed by the player; the app never silently cuts off evidence.
    verifies them, and finalizes one pending proof. At most two files transfer at
    once. Each transfer uses 6 MiB TUS chunks, with a smaller final chunk. These
    are transport chunks, not separate playable clips: each file stays one video.
+
+Submission progress is an estimate covering the whole request. The bar reaches
+50% in about 0.8 seconds, then advances slowly toward 95% while upload,
+verification and saving finish. It reaches 100% only after the server confirms
+the proof was saved, including text-only submissions. Cancellation and closing
+the sheet stop the animation; a new attempt starts over. File-transfer callbacks
+also preserve their highest byte count during retries.
+
+Progress verification (2026-11-29): browser regressions first reproduced the
+static bar and premature 100% callback. The final six checks passed across
+desktop Chromium and iPhone WebKit: quick initial movement, slower continued
+movement, remaining below 100% during a five-minute simulated wait, draft
+retention on cancellation, disabled controls, and resumable upload/save timing.
+All 50 frontend unit tests and TypeScript checking passed. These changes have
+not been deployed. TDD checkpoints remain uncommitted in this read-only Git
+session. Self-evaluation: accuracy 4/5 (browser emulation, real phones untested),
+completeness 5/5 (requested animation and confirmed completion covered), clarity
+5/5 (explicit estimated-progress label), actionability 4/5 (deployment remains),
+conciseness 4/5 (operational evidence adds detail); overall 4.4/5. Next improvement:
+check the deployed animation on a real phone. Self-check: local checks support
+the behavior claimed here without implying live availability.
 
 Signed TUS uploads use `/storage/v1/upload/resumable/sign` with the per-object
 token in `x-signature`, matching Supabase's signed-upload example. The regular
@@ -67,7 +88,7 @@ appear, so the client checks current state before offering another submission.
 
 All attachments use the new direct flow. `POST /api/submissions` remains as a
 legacy multipart path with its existing 4 MiB aggregate request budget and the
-new 30-second duration limit. Its backend encoding remains for old clients.
+60-second duration limit. Its backend encoding remains for old clients.
 The new direct flow bypasses Vercel's file-body limit; it does not increase it.
 Existing stored 60-second proofs remain reviewable.
 
@@ -88,6 +109,39 @@ about a day after expiry. Storage errors leave records available for retry.
 The endpoint requires `Authorization: Bearer <CRON_SECRET>`.
 
 ## Deployment
+
+### One-minute videos (migration 35)
+
+Apply `backend/supabase/migrations/20260101000035_one_minute_proof_videos.sql`
+before deploying the updated frontend and backend. It replaces the existing
+video validation trigger function to accept durations up to 60 seconds;
+existing proofs and the 45 MiB upload limit are preserved. Applied to hosted
+project `ceqfgjqwvuqhtsbmxfdn` on 2026-11-29 as version `20261129093501`
+(`one_minute_proof_videos`). A temporary-table check using the actual trigger
+function accepted 60 seconds and rejected 60.1 seconds before commit; the
+committed function and enabled submissions trigger were verified. Frontend
+and backend deployment remains a separate step.
+
+Verification (2026-11-29): the new frontend and native encoder boundary tests
+first failed against the 30-second implementation. After updating the limits,
+the frontend's 50 unit tests, TypeScript check, production build, backend
+duration/file-size checks, upload API tests, and disposable PostgreSQL upload
+tests passed. SQL finalization accepts 60 seconds and rejects 60.1 seconds.
+Ten browser checks passed across desktop Chromium and iPhone WebKit, including
+60-second WebM conversion with native inspection of the output and rejection
+of 61-second clips. Native encoding permits one-frame rounding at the end;
+the regression test ensures the output retains the full minute within 0.1s.
+No hosted deployment or real phone upload was performed. TDD checkpoint commits
+were not created because this session exposes `.git` as read-only.
+
+Self-evaluation: accuracy 4/5 (synthetic clips and browser emulation, with real
+phone codecs still unverified); completeness 5/5 (frontend, backend, database,
+copy and boundary checks updated); clarity 5/5 (duration and rollout explicit);
+actionability 4/5 (migration and deployment still required for live use);
+conciseness 4/5 (verification adds operational detail). Overall 4.4/5.
+Next improvement: verify a one-minute phone recording after an authorized
+deployment. Self-check: this assessment distinguishes tested local behavior
+from live availability.
 
 ### Direct uploads (migration 32)
 

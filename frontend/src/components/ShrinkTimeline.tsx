@@ -48,11 +48,11 @@ export function ShrinkTimeline({data,stages,now,disabled,onSeek}:{data?:GameMapS
     onBlur={()=>void commit()}/>
   </div>
   <ol className={`shrink-markers ${alignedMarkers?'shrink-markers--aligned':''}`}>{model.markers.map(marker=><li key={marker.index} style={{'--marker-position':`${model.duration?marker.seconds/model.duration*100:0}%`} as CSSProperties}><span/><b>{marker.seconds/60} min</b><small>{marker.index===0?'Start':`Stage ${marker.index+1}`}</small>
-   <button type="button" className="btn-secondary shrink-stage-jump" disabled={disabled||!running||!model.duration}
+   <button type="button" className="btn-secondary shrink-stage-jump" disabled={disabled||!model.duration}
     aria-label={marker.index===0?'Restore starting area at 0 minutes':`Shrink to stage ${marker.index+1} at ${marker.seconds/60} minutes`}
-    title={`Set zone radius to ${stages[marker.index].radius_m/1000} km and timer to ${marker.seconds/60} minutes`}
+    title={`Set zone radius to ${stages[marker.index].radius_m/1000} km${running?` and timer to ${marker.seconds/60} minutes`:' without starting the countdown'}`}
     onClick={()=>{if(committing.current)return;draftRef.current=marker.seconds;setDraft(marker.seconds);void commit();}}>{marker.index===0?'Restore':'Shrink'}</button>
   </li>)}</ol>
-  <p className="shrink-timeline-help">{!model.duration?'Save shrink times to enable the timeline.':!running?'Start the countdown to adjust time.':'Drag to change time and zone. Arrows: ±1 sec · Home / End: start / finish.'}</p>
+  <p className="shrink-timeline-help">{!model.duration?'Save shrink times to enable the timeline.':!running?'Shrink buttons change the area without starting the countdown.':'Drag to change time and zone. Arrows: ±1 sec · Home / End: start / finish.'}</p>
  </section>;
 }

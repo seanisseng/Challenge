@@ -49,7 +49,7 @@ gives you" instead.
 | 17 | 1 | Stonehenge | Anywhere | Build a rock tower using 8 rocks. Photo proof. | - |
 | 18 | 2 | Boy Throb Bootcamp | Anywhere | Learn https://www.instagram.com/reel/Df-I8Bqy5Db/ this boy throb choreography and replicate the dance exactly on video. | - |
 | 19 | 2 | No Paddles Allowed | Any ping pong table | Find any table and rally a ping pong ball as a team, each member hitting it once with a different item. Paddles are not allowed. | - |
-| 20 | 3 | Human Cargo | Between two MRT stations | As a team, carry one member from one MRT station to another. Every team member must be touching the person being carried. One person may walk alongside to film but must not help carry. | - |
+| 20 | 3 | Human Cargo | Between two MRT stations | As a team, carry one member from one MRT station exit to the exit of a different MRT station. Every team member must be touching the person being carried. One person may walk alongside to film but must not help carry. | - |
 | 21 | 1 | Manicure Mayhem | Anywhere | Buy a bottle of nail polish and have every team member paint the nails of your right hand. | - |
 | 22 | 2 | Squat Squad | Anywhere | As a team, complete 100 squats and drink 2 litres of milk (any flavour). Video proof. | - |
 | 23 | 3 | Call Me Maybe | Any surviving payphone | Find a payphone and make a call to Sean at {{phone}}. Photo of the payphone in use. | - |
@@ -57,7 +57,7 @@ gives you" instead.
 | 25 | 1 | Ninja Snap | Anywhere | Photograph another group without being spotted. If you are spotted, delete the photo and try again. | - |
 | 26 | 1 | One-Word Wonder | Any McDonald's | Choose 2 members to taste-test the McAirLandSea and describe the taste in one word. The team gets 5 attempts to say the same word. You may swap tasters between attempts, but the attempt count does not reset. | - |
 | 27 | 2 | Blindfold Sundae | Any ice cream cart | Find an ice cream uncle, pick one team member, buy 3 flavours, and have them identify all 3 blindfolded. | - |
-| 28 | 2 | Squirrel Safari | Anywhere | Find and film a Finlayson's squirrel. | - |
+| 28 | 2 | Squirrel Safari | Anywhere | Find and take a picture of a Finlayson's squirrel. | - |
 | 29 | 2 | BA in the Wild | Anywhere | Find a person from BA in the wild and take a photo with them in person. SEED leaders, partners, parents and church staff do not count. You may call to arrange meeting them, but a photo must be taken in person. | - |
 | 30 | 2 | Snack Heritage Hunt | Anywhere | Find 3 traditional Singaporean snacks or pastries from any of these categories: crispy, chewy, spicy, coconut-based, or pandan-flavoured. You may snap a picture of yourself biting each food item! | - |
 | 31 | 3 | Six-Cuisine Feast | Anywhere | Eat one food from each cuisine: Indian, Thai, Malay, Chinese, Western, and Vietnamese. | - |

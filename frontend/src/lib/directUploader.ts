@@ -57,7 +57,7 @@ export async function uploadProof(challengeId:string,draft:SubmissionDraft,teamT
       metadata:{bucketName:auth.bucket,objectName:ticket.path,contentType:files[ticket.ordinal].content_type,cacheControl:'3600'},
       chunkSize:6*1024*1024,retryDelays:[0,1000,3000,5000],removeFingerprintOnSuccess:true,
       fingerprint:async()=>`challenge-proof:${ticket.id}`,
-      onProgress:bytes=>{transferred[ticket.ordinal]=bytes;progress();},
+      onProgress:bytes=>{transferred[ticket.ordinal]=Math.max(transferred[ticket.ordinal],Math.min(bytes,file.size));progress();},
       onError:error=>{
        // DetailedError messages may contain signed URLs. Expose only the status.
        const status=(error as Partial<DetailedError>).originalResponse?.getStatus()??0;
@@ -90,9 +90,10 @@ export async function uploadProof(challengeId:string,draft:SubmissionDraft,teamT
    catch(error){if(!failure)failure=error;group.abort();}
   };
   await Promise.all([worker(),worker()]);
-  if(failure)throw failure;check();options.onProgress?.(100);
+  if(failure)throw failure;check();
   const result=await post<{ok:boolean;photo_path:string|null}>('/api/submissions/finalize',{batch_id:auth.batch_id,text:draft.text.trim()},signal);
   if(result.ok!==true)throw new Error('Could not confirm submission. Retry this saved draft.');
+  options.onProgress?.(100);
   forget();
   return result;
  }finally{options.signal?.removeEventListener('abort',abort);}

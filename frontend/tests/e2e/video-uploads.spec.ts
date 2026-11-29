@@ -35,20 +35,24 @@ test('resumable video chunks bypass Vercel and finalize one proof',async({page})
  await page.goto('/');
  const result=await page.evaluate(async({size,endpoint})=>{
   const path='/src/lib/directUploader.ts';const {uploadProof}=await import(path);
-  const calls:string[]=[];
+  const calls:string[]=[];const percentages:number[]=[];
   const post=async(path:string)=>{
    calls.push(path);
+   if(path==='/api/submissions/finalize'&&percentages.includes(100))throw new Error('Progress reached 100 before saving');
    if(path==='/api/uploads')return {batch_id:'batch',submission_id:null,bucket:'proofs',endpoint,
     uploads:[{id:'one',path:'room/team/one.mp4',ordinal:0,token:'signed-test-token',verified_at:null}]};
    return {ok:true,photo_path:null};
   };
-  await uploadProof('video-challenge',{files:[new File([new Uint8Array(size)],'clip.mp4',{type:'video/mp4'})],text:'Proof'},'test-team',post,{});
-  return calls;
+  await uploadProof('video-challenge',{files:[new File([new Uint8Array(size)],'clip.mp4',{type:'video/mp4'})],text:'Proof'},'test-team',post,{onProgress:value=>percentages.push(value)});
+  return {calls,percentages};
  },{size,endpoint});
  expect(chunks).toEqual([6*1024*1024,6*1024*1024,1024*1024]);
  expect(offset).toBe(size);
  expect(offsets).toEqual([0,6*1024*1024,12*1024*1024]);
- expect(result).toEqual(['/api/uploads','/api/uploads/one/complete','/api/submissions/finalize']);
+ expect(result.calls).toEqual(['/api/uploads','/api/uploads/one/complete','/api/submissions/finalize']);
+ expect(result.percentages.some(value=>value>0&&value<100)).toBe(true);
+ expect(result.percentages.at(-1)).toBe(100);
+ expect(result.percentages.every((value,index)=>index===0||value>=result.percentages[index-1])).toBe(true);
  }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });
 
@@ -86,7 +90,7 @@ for(const status of [401,413]){
  });
 }
 
-for(const [name,source,accepted] of [['small MP4','short.mp4',true],['WebM conversion','short.webm',true],['over 30 seconds','long.mp4',false]] as const){
+for(const [name,source,accepted] of [['small MP4','short.mp4',true],['WebM conversion','short.webm',true],['over 30 seconds','long.mp4',true],['one minute WebM conversion','minute.webm',true],['over 60 seconds','over-minute.mp4',false]] as const){
  test(`video preparation: ${name}`,async({page})=>{
   test.setTimeout(120_000);
   const bytes=readFileSync(resolve('tests/fixtures/video',source)).toString('base64');
@@ -116,10 +120,11 @@ for(const [name,source,accepted] of [['small MP4','short.mp4',true],['WebM conve
     const windows=resolve('../backend/.venv/Scripts/python.exe');
     const python=existsSync(windows)?windows:resolve('../backend/.venv/bin/python');
     const duration=Number(execFileSync(python,['-c','from pathlib import Path; import sys; from app.video import inspect_video; print(inspect_video(Path(sys.argv[1]),require_compatible=True))',output],{cwd:resolve('../backend'),encoding:'utf8'}));
-    expect(duration).toBeLessThanOrEqual(30);
-    if(result.playback)expect(result.duration!).toBeLessThanOrEqual(30);
+    expect(duration).toBeLessThanOrEqual(60);
+    if(source==='minute.webm')expect(duration).toBe(60);
+    if(result.playback)expect(result.duration!).toBeLessThanOrEqual(60);
    }finally{if(existsSync(output))unlinkSync(output);rmdirSync(directory);}
   }
-  else expect(result.message).toContain('30 seconds');
+  else expect(result.message).toContain('60 seconds');
  });
 }

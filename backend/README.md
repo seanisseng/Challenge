@@ -1,10 +1,15 @@
 # Backend - API + Supabase Database
 
 Direct proof uploads require migration `20260101000032_direct_proof_uploads.sql`.
-The API authorizes private Storage paths, verifies uploaded bytes and 30-second
+The API authorizes private Storage paths, verifies uploaded bytes and 60-second
 video duration, then finalizes one proof transactionally. Configure the
 backend-only `CRON_SECRET` for daily Vercel orphan cleanup. See
 [submission evidence](../docs/submission-evidence.md) for rollout and limits.
+
+Migration `20260101000035_one_minute_proof_videos.sql` was applied to hosted
+Supabase on 2026-11-29 as version `20261129093501`. The database accepts
+60-second videos and rejects 60.1-second videos. Deploy the updated frontend
+and backend to enable the one-minute limit throughout the app.
 
 New-session forms and API requests default to eight teams. Apply migration
 `20260101000031_saved_session_zones.sql` before deploying lobby shrinking:

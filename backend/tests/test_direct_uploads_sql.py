@@ -29,7 +29,7 @@ def test_upload_ownership_verification_and_idempotent_finalization(game):
     assert sql(f"select finalize_proof_uploads('{batch_id}','{team}','Proof')",check=False).returncode!=0
     foreign=sql(f"select id from teams where session_id='{session}' and id<>'{team}'").stdout.strip()
     assert sql(f"select finalize_proof_uploads('{batch_id}','{foreign}','Proof')",check=False).returncode!=0
-    sql(f"update proof_uploads set verified_at=now(),duration_seconds=30 where id='{row['id']}'")
+    sql(f"update proof_uploads set verified_at=now(),duration_seconds=60 where id='{row['id']}'")
     barrier=Barrier(2)
     def finalize(_):
         barrier.wait(timeout=5)
@@ -54,7 +54,7 @@ def test_deleted_sessions_retain_upload_tombstones_and_expired_cleanup(game):
 def test_video_duration_is_enforced_and_losing_challenges_cannot_finalize(game):
     sql,_,team,_,challenge=game
     batch=authorize(game);batch_id=batch['batch_id']
-    sql(f"update proof_uploads set verified_at=now(),duration_seconds=30.1 where batch_id='{batch_id}'")
+    sql(f"update proof_uploads set verified_at=now(),duration_seconds=60.1 where batch_id='{batch_id}'")
     assert sql(f"select finalize_proof_uploads('{batch_id}','{team}','Proof')",check=False).returncode!=0
     sql(f"update proof_uploads set duration_seconds=10 where batch_id='{batch_id}'")
     sql(f"update challenges set status='claimed',claimed_by_team_id='{team}' where id='{challenge}'")
