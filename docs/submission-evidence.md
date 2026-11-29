@@ -4,6 +4,17 @@ Players can attach up to ten images/videos and an optional message. A nonblank
 message alone is valid. Videos must be **60 seconds or shorter**. Longer clips
 must be trimmed by the player; the app never silently cuts off evidence.
 
+The Submit button stays disabled without an attachment or meaningful message.
+Whitespace and invisible-only Unicode text count as empty. Clearing the message
+or removing the last attachment disables it again; multilingual text and emoji
+remain valid. The same draft validator guards the submission API wrapper.
+Verification (2026-11-30): an invisible-only message first failed the new
+rejection test. After tightening validation, all 50 frontend unit tests,
+TypeScript checking and six Chromium/iPhone WebKit checks passed, covering
+empty drafts, removing the last attachment, clearing messages, mixed evidence
+and text-only retries. This frontend change has not been deployed. No Git
+checkpoint was created because `.git` is read-only in this session.
+
 ## Player flow and preparation
 
 1. Add attachments and a message. Files stay on the device until Submit.

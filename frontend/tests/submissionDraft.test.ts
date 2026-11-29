@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {draftError} from '../src/lib/submissionDraft.ts';
 test('at least one nonempty medium or message is required',()=>{
+ for(const text of ['', ' \n\t ', '\u200B', '\u200C\u200D\u2060\uFEFF', '\u200E\u202A\u2066']){
+  assert.ok(draftError({files:[],text}),`Blank message ${JSON.stringify(text)} must be rejected`);
+ }
  assert.ok(draftError({files:[],text:' \n '}));assert.equal(draftError({files:[],text:'Answer'}),null);
+ for(const text of ['مرحبا','नमस्ते','👨‍👩‍👧‍👦'])assert.equal(draftError({files:[],text}),null);
  assert.equal(draftError({files:[new File(['image'],'a.jpg',{type:'image/jpeg'})],text:''}),null);
  assert.equal(draftError({files:[new File(['video'],'a.mp4',{type:'video/mp4'})],text:'Details'}),null);
 });

@@ -508,6 +508,27 @@ test('proof drafts require evidence, retain edits, and submit mixed attachments 
  await expect(page.locator('.challenge-sheet')).toHaveCount(0);
 });
 
+test('Submit stays disabled until the draft contains visible text or an attachment',async({page})=>{
+ await playerFixture(page);
+ const requests:string[]=[];
+ page.on('request',request=>{if(/\/api\/(uploads|submissions\/finalize)$/.test(new URL(request.url()).pathname))requests.push(request.url());});
+ await page.goto('/');await page.getByRole('button',{name:/Going Bananas/}).click();
+ const submit=page.getByRole('button',{name:'Submit',exact:true});
+ const message=page.getByRole('textbox',{name:/Message/});
+ await expect(submit).toBeDisabled();
+ for(const blank of [' \n\t ', '\u200B\u200D\u2060', '\u200E\u202A\u2066']){
+  await message.fill(blank);await expect(submit).toBeDisabled();
+ }
+ await message.fill('Challenge completed');await expect(submit).toBeEnabled();
+ await message.fill('');await expect(submit).toBeDisabled();
+ await page.locator('input[type=file]').setInputFiles({name:'proof.png',mimeType:'image/png',buffer:Buffer.from('proof')});
+ await expect(submit).toBeEnabled();
+ await page.getByRole('button',{name:'Remove proof.png',exact:true}).click();
+ await expect(submit).toBeDisabled();
+ await submit.focus();await page.keyboard.press('Enter');
+ expect(requests).toEqual([]);
+});
+
 test('text-only proof survives a failed submit and can be retried',async({page})=>{
  const {uploads}=await playerFixture(page);let attempts=0;
  await page.route('**/api/submissions/finalize',async route=>{attempts++;if(attempts===1)await route.fulfill({status:400,json:{detail:'Please try again'}});else{uploads.push(route.request().postData()??'');await route.fulfill({json:{ok:true}});}});

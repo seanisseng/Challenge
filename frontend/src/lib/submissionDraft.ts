@@ -8,7 +8,7 @@ export function mediaType(file:Pick<File,'name'|'type'>):string {
  return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heif',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm'} as Record<string,string>)[extension]??'';
 }
 export function draftError(draft:SubmissionDraft):string|null {
- if(!draft.files.length&&!draft.text.trim())return 'Add an image, a video, or a message.';
+ if(!draft.files.length&&!draft.text.replace(/[\s\p{Default_Ignorable_Code_Point}]/gu,''))return 'Add an image, a video, or a message.';
  if(draft.text.length>4000)return 'Keep the message to 4,000 characters.';
  if(draft.files.length>10)return 'Attach at most 10 files.';
  let total=0;
