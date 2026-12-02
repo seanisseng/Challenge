@@ -280,9 +280,9 @@ export function deleteSession(sessionId: string): Promise<{ ok: boolean;media_cl
   return request(`/api/admin/sessions/${sessionId}`, { method: "DELETE" });
 }
 
-export function resetSession(sessionId: string, expectedVersion: number): Promise<{ok: boolean}> {
+export function resetSession(sessionId: string, expectedVersion: number,confirmation:'reset'): Promise<{ok: boolean}> {
   return request(`/api/admin/sessions/${sessionId}/reset`, {
-    method: 'POST', body: {expected_version: expectedVersion},
+    method: 'POST', body: {expected_version: expectedVersion,confirmation},
   });
 }
 
@@ -419,5 +419,9 @@ export function seekMapTimer(sessionId:string,elapsed_seconds:number) {return re
 export function resetMapTimer(sessionId:string) {return request(`/api/admin/sessions/${sessionId}/map/reset`,{method:'POST'});}
 export function shrinkMapArea(sessionId:string) {return request(`/api/admin/sessions/${sessionId}/map/shrink`,{method:'POST'});}
 export function beginLocationShare(device_id:string):Promise<{lease:string;revision:number}> {return request('/api/location/start',{method:'POST',body:{device_id}});}
+
+export function revealFinalDestination(sessionId:string,expected_reset_version:number,confirmation:'reveal'):Promise<{ok:boolean}> {
+ return request(`/api/admin/sessions/${sessionId}/map/reveal-destination`,{method:'POST',body:{expected_reset_version,confirmation}});
+}
 export function sendLocation(device_id:string,lease:string,point:MapPoint,accuracy_m:number) {return request('/api/location',{method:'PUT',body:{device_id,lease,...point,accuracy_m}});}
 export function endLocationShare(device_id:string,lease:string) {return request('/api/location',{method:'DELETE',body:{device_id,lease}});}

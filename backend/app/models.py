@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from uuid import UUID
+from typing import Literal
 from pydantic import BaseModel, Field
 
 
@@ -27,6 +28,7 @@ class JoinRequest(BaseModel):
 
 class SessionResetRequest(BaseModel):
     expected_version: int = Field(ge=0, le=2147483646, strict=True)
+    confirmation: Literal['reset']
 
 
 class BoardSizeRequest(BaseModel):

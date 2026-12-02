@@ -1,12 +1,25 @@
 # Backend - API + Supabase Database
 
-Hosted Supabase now has all 43 repository migrations. Approved migrations 42
+On 2026-12-03 (Singapore), Supabase MCP applied migration 46
+(`fix_admin_snapshot_member_alias`, `20261202173154`) to repair admin session reads,
+then migration 45 (`reveal_final_destination`, `20261202174353`) after approval.
+Both live sessions now return HTTP 200. Before/after hashes confirmed unchanged
+game data, and zero destinations were revealed. The pending app update replaces
+End game with Reveal final destination and requires exact typed confirmations
+(`reveal` / `reset`) in the UI and API. These UI/API safeguards require deployment.
+See [reveal and admin-access verification](../docs/reveal-destination-verification.md).
+
+Hosted Supabase now has all 44 repository migrations. Migration 44
+(`restore_team_location_aggregation`, version `20261202171906`) was applied through
+Supabase MCP on 2026-12-03 (Singapore time), restoring voluntary multi-device GPS
+sharing without deleting existing fixes or leases. The browser combines consenting
+devices into one accuracy-weighted team tracker. This averaging itself makes no
+server calls; additional sharing phones still generate additional GPS uploads.
+The single-phone restriction from migration 43 is superseded. Approved migrations 42
 (`efficient_snapshots`, version `20261202153312`), 43 (`single_team_tracker`,
 `20261202153314`) and 41 (`live_board_size`, `20261202155833`) were applied through
 Supabase MCP on 2026-12-02. The new snapshot/board RPC guards were verified through
-the API using null identities. One active GPS tracker per team is enforced by the
-database; a replacement can share after the current phone stops or is stale for
-two minutes. The matching frontend/backend update is local: the deployment tool
+the API using null identities. The matching frontend/backend update is local: the deployment tool
 reported a rejected call and the user explicitly chose to leave deployment pending.
 Migration 42 adds revision checks, a single snapshot RPC, throttled presence and
 paged history; the pending backend update relays events through Supabase Broadcast.

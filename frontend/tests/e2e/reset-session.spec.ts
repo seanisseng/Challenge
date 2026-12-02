@@ -6,7 +6,7 @@ import type {TeamState} from '../../src/lib/types';
 test('reset requires confirmation, refreshes the lobby, and keeps the room and teams',async({page})=>{
  const fixture=await installBoardFixture(page);let requests=0;
  await page.route('**/api/admin/sessions/design-session/reset',async route=>{
-  requests++;expect(route.request().postDataJSON()).toEqual({expected_version:0});
+  requests++;expect(route.request().postDataJSON()).toEqual({expected_version:0,confirmation:'reset'});
   fixture.state.session.status='lobby';fixture.state.session.board_visible=false;
   fixture.state.submissions=[];
   await new Promise(resolve=>setTimeout(resolve,150));
@@ -16,9 +16,14 @@ test('reset requires confirmation, refreshes the lobby, and keeps the room and t
  await page.getByRole('button',{name:'Reset session',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Reset Game 2?',exact:true});
  await expect(dialog).toContainText('Removed challenges return');
+ await expect(dialog.getByRole('button',{name:'Reset game progress',exact:true})).toBeDisabled();
+ await dialog.getByLabel('Type reset to confirm').fill('reveal');
+ await dialog.getByLabel('Type reset to confirm').press('Enter');expect(requests).toBe(0);
  await dialog.getByRole('button',{name:'Keep playing',exact:true}).click();
  expect(requests).toBe(0);
  await page.getByRole('button',{name:'Reset session',exact:true}).click();
+ await expect(dialog.getByLabel('Type reset to confirm')).toHaveValue('');
+ await dialog.getByLabel('Type reset to confirm').fill('reset');
  await dialog.getByRole('button',{name:'Reset game progress',exact:true}).dblclick();
  await expect(dialog).not.toBeVisible();
  await expect(page.getByText('Session reset. The full challenge pool is ready in the lobby.',{exact:true})).toBeVisible();
@@ -36,6 +41,7 @@ test('reset error keeps the confirmation open and allows retry',async({page})=>{
  });
  await page.goto('/admin');await page.getByRole('button',{name:'Reset session',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Reset Game 2?',exact:true});
+ await dialog.getByLabel('Type reset to confirm').fill('reset');
  await dialog.getByRole('button',{name:'Reset game progress',exact:true}).click();
  await expect(dialog.getByRole('alert')).toHaveText('Could not reset. Try again.');
  await dialog.getByRole('button',{name:'Reset game progress',exact:true}).click();

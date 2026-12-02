@@ -74,4 +74,7 @@ def public_map(session:dict,locations:list[dict],now:datetime | None=None) -> di
     return {'configured':bool(stages),'visibility_revision':session.get('map_visibility_revision',0),'initial_area':stages[0] if stages else None,
             'area':stages[index] if stages else None,'stage_index':index,'stage_count':len(stages),
             'started_at':started,'paused_at':paused,'next_shrink_at':(utc(started)+timedelta(seconds=next_stage['after_seconds'])).isoformat() if next_stage else None,
-            'server_time':now.isoformat(),'locations':locations if active else []}
+            'server_time':now.isoformat(),'locations':locations if active else [],
+            'destination_revealed_at':session.get('destination_revealed_at'),
+            'revealed_destination':{key:session['final_destination'][key] for key in ('lat','lng')}
+                if session.get('destination_revealed_at') and session.get('final_destination') else None}

@@ -28,7 +28,9 @@ def test_reset_requires_admin_and_valid_confirmation_version(reset):
     client, headers, action, broadcast, cancel = reset
     url = '/api/admin/sessions/selected/reset'
     assert client.post(url, json={'expected_version': 0}).status_code == 401
-    for body in ({}, {'expected_version': -1}, {'expected_version': 0.5}):
+    for body in ({}, {'expected_version': -1,'confirmation':'reset'}, {'expected_version': 0.5,'confirmation':'reset'},
+                 {'expected_version':0}, {'expected_version':0,'confirmation':'reveal'},
+                 {'expected_version':0,'confirmation':'RESET'}, {'expected_version':0,'confirmation':'reset '}):
         assert client.post(url, headers=headers, json=body).status_code == 422
     action.assert_not_called()
     broadcast.assert_not_awaited()
@@ -38,7 +40,7 @@ def test_reset_requires_admin_and_valid_confirmation_version(reset):
 def test_reset_only_selected_session_and_refreshes_connected_players(reset):
     client, headers, action, broadcast, cancel = reset
     response = client.post('/api/admin/sessions/selected/reset', headers=headers,
-                           json={'expected_version': 3})
+                           json={'expected_version': 3,'confirmation':'reset'})
     assert response.status_code == 200
     assert response.json() == {'ok': True}
     action.assert_called_once_with('selected', 3)
@@ -50,7 +52,7 @@ def test_failed_reset_does_not_broadcast_success(reset):
     client, headers, action, broadcast, cancel = reset
     action.side_effect = HTTPException(404, 'session not found')
     assert client.post('/api/admin/sessions/missing/reset', headers=headers,
-                       json={'expected_version': 0}).status_code == 404
+                       json={'expected_version': 0,'confirmation':'reset'}).status_code == 404
     broadcast.assert_not_awaited()
     cancel.assert_not_awaited()
 

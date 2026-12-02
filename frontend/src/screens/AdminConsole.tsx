@@ -12,7 +12,8 @@ import { BoardUnavailable, ConnectionNotice } from "../components/ConnectionNoti
 import { HostSubmissionNotifications } from "../components/HostSubmissionNotifications";
 import { DeleteSessionButton } from "../components/DeleteSessionButton";
 import { ResetSessionButton } from "../components/ResetSessionButton";
-import { ArrowLeftRight, Flag, LogOut, PlaneTakeoff, Users } from "lucide-react";
+import {RevealDestinationButton} from '../components/RevealDestinationButton';
+import { ArrowLeftRight, LogOut, PlaneTakeoff, Users } from "lucide-react";
 
 import {
   LivePill,
@@ -22,7 +23,6 @@ import {
   adminSocketUrl,
   approveSubmission,
   createSession,
-  endSession,
   fetchAdminState,
   pollAdminState,
   getAdminSession,
@@ -246,9 +246,10 @@ export default function AdminConsole({ onSignOut }: Props) {
             {entry.label}{entry.badge ? <span className="nav-count">{entry.badge}</span> : null}
           </button>)}
         </nav>
-        <div className="header-danger-zone">{session.status === "active" ? <button type="button" className="header-end-game" onClick={() => {
-          if (window.confirm("End the game for everyone?")) void run(() => endSession(session.id), "could not end session");
-        }}><Flag size={15} aria-hidden="true" />End game</button> : null}
+        <div className="header-danger-zone">{session.status === "active" ? <RevealDestinationButton
+          key={`${session.id}:${session.reset_version??0}`} sessionId={session.id} resetVersion={session.reset_version??0}
+          status={session.status} hasDestination={Boolean(state.map?.finish)} revealed={Boolean(state.map?.destination_revealed_at)}
+          disabled={reviewBusy} className="header-end-game" onReload={async()=>setGameState(await fetchAdminState(session.id))}/>:null}
         <ResetSessionButton key={session.id} session={session} onReset={id => {
           setSelectedSubmissionId(null); setReviewTarget(null); setTab('board');
           setDeletionNotice('Session reset. The full challenge pool is ready in the lobby.');

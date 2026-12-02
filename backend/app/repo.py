@@ -966,6 +966,10 @@ def read_game_snapshot(*, token: str | None = None, session_id: str | None = Non
         'p_since':since,'p_device':identifier(device),'p_lease':identifier(lease)})
 
 
+def reveal_final_destination(session_id: str,expected_reset_version: int) -> None:
+    rpc('reveal_final_destination',{'p_session_id':session_id,'p_expected_reset_version':expected_reset_version},retry=True)
+
+
 def submission_history(session_id: str, team_id: str | None = None, before: str | None = None) -> dict:
     rows=rpc('read_submission_history',{'p_session_id':session_id,'p_team_id':team_id,'p_before':before})
     return {'items':rows[:50],'more':len(rows)>50,'next':rows[49]['id'] if len(rows)>50 else None}

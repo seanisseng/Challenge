@@ -31,6 +31,15 @@ def test_one_read_authenticates_and_unchanged_skips_game_data(room):
     assert result.returncode != 0 and 'invalid' in result.stderr.lower()
 
 
+def test_admin_snapshot_with_members_uses_no_ambiguous_plpgsql_alias(room):
+    sql,session,tokens=room
+    data=json.loads(sql(f"select read_game_snapshot('{session}',null,null,null,null)").stdout)
+    assert data['member'] is None and len(data['teams'])==2
+    assert len(data['members'])==2
+    assert all('token' not in member for member in data['members'])
+    assert len(data['board'])==6
+
+
 def test_game_mutations_invalidate_and_private_clues_stay_separate(room):
     sql, session, tokens = room
     first = read(sql, tokens[0])

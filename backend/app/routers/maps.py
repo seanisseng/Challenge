@@ -1,4 +1,5 @@
 from uuid import UUID
+from typing import Literal
 from fastapi import APIRouter,Depends,BackgroundTasks
 from pydantic import BaseModel,Field
 from app import repo
@@ -22,6 +23,16 @@ class TimerPosition(BaseModel):
 
 class TeamVisibility(BaseModel):
     visible: bool=Field(strict=True)
+
+class DestinationReveal(BaseModel):
+    expected_reset_version:int=Field(ge=0,le=2147483647,strict=True)
+    confirmation:Literal['reveal']
+
+@admin.post('/{session_id}/map/reveal-destination')
+def reveal_destination(session_id:str,body:DestinationReveal,background:BackgroundTasks):
+    repo.reveal_final_destination(session_id,body.expected_reset_version)
+    background.add_task(hub.broadcast,session_id)
+    return {'ok':True}
 
 @admin.put('/{session_id}/map/teams/{team_id}/visibility')
 async def team_visibility(session_id:UUID,team_id:UUID,body:TeamVisibility):

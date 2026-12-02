@@ -3,6 +3,7 @@ import {rankTeams} from '../lib/clueRanking';
 import {mergeTeamGameUpdate} from '../lib/gameUpdates';
 import type {TeamGameUpdate} from '../lib/gameUpdates';
 import {LocationSharingPrompt} from '../components/LocationSharingPrompt';
+import {destinationRevealKey} from '../lib/destinationReveal';
 import { useLocationSharing } from "../lib/useLocationSharing";
 import { applyMapEvent,mergeMapSnapshot } from "../lib/gameMap";
 import type { MapEvent } from "../lib/gameMap";
@@ -70,8 +71,17 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
   const [error, setError] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"board" | "clues" | "teams" | "map">("board");
   const sharing=useLocationSharing(state.session.id,state.session.status==="active");
+  const revealKey=destinationRevealKey(state.session.id,state.team.id,state.session.reset_version??0,state.map);
+  const [dismissedReveal,setDismissedReveal]=useState<string|null>(null);
+  const revealSeen=useMemo(()=>{try{return Boolean(revealKey&&localStorage.getItem(revealKey)==='ack');}catch{return false;}},[revealKey]);
+  const revealNotice=Boolean(revealKey&&!revealSeen&&dismissedReveal!==revealKey);
+  const dismissReveal=()=>{
+    if(!revealKey)return;
+    try{localStorage.setItem(revealKey,'ack');}catch{/* This device can still dismiss for the current visit. */}
+    setDismissedReveal(revealKey);
+  };
   const openMap=()=>setMobileTab('map');
-  const canStartSharing=state.session.status==='active'&&Boolean(state.map?.configured)&&!(state.map?.locations??[]).some(point=>point.team_id===state.team.id&&point.device_id!==sharing.deviceId&&Date.now()-Date.parse(point.updated_at)<120000);
+  const canStartSharing=state.session.status==='active'&&Boolean(state.map?.configured);
   useEffect(()=>{if(sharing.status==='off')setState(current=>current.map?{...current,map:{...current.map,can_track_teams:false,locations:current.map.locations.filter(point=>point.team_id===current.team.id)}}:current);},[sharing.status]);
   const revealVersion = useRef(initialState.session.board_reveal_version);
   const notificationCursor = useRef(createClueCursor(initialState));
@@ -385,18 +395,25 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
         <button type="button" aria-current={mobileTab === "teams" ? "page" : undefined} onClick={() => setMobileTab("teams")}><Users size={20} aria-hidden="true" />Teams</button>
         <button type="button" aria-current={mobileTab==='map'?'page':undefined} onClick={openMap}><MapPinned size={20} aria-hidden="true"/>Map</button>
       </nav>
-      <ClueNotifications outcome={outcomes[0]} announcements={announcements} onDismissOutcome={dismissOutcome}
-        onDismissAnnouncement={dismissAnnouncement} onView={viewReward} />
+      {!revealNotice?<ClueNotifications outcome={outcomes[0]} announcements={announcements} onDismissOutcome={dismissOutcome}
+        onDismissAnnouncement={dismissAnnouncement} onView={viewReward} />:null}
       <LocationSharingPrompt key={`${state.session.id}:${state.team.id}`} sessionId={state.session.id} teamId={state.team.id} freshJoin={freshJoin}
-        eligible={canStartSharing&&sharing.status==='off'} deferred={Boolean(shrinkNotice)||helpOpen||Boolean(outcomes[0])} onShare={sharing.start}/>
-      {shrinkNotice&&!helpOpen&&!outcomes[0]?<RaceDialog title="The playing area has shrunk" eyebrow="PLAYING AREA UPDATE" onClose={()=>setShrinkNotice(null)} footer={<>
+        eligible={canStartSharing&&sharing.status==='off'} deferred={Boolean(state.map?.destination_revealed_at)||revealNotice||Boolean(shrinkNotice)||helpOpen||Boolean(outcomes[0])} onShare={sharing.start}/>
+      {revealNotice?<RaceDialog title="Head to the final destination" eyebrow="HOST ANNOUNCEMENT" onClose={dismissReveal} footer={<>
+        <button type="button" className="btn-secondary" onClick={dismissReveal}>Got it</button>
+        <button type="button" className="btn-primary" onClick={()=>{dismissReveal();openMap();}}>View destination on map</button>
+      </>}>
+        <p>Time is running out. Head to the final destination now.</p>
+        <p>The host has revealed the destination on your map. You can see it even if you are not sharing GPS.</p>
+      </RaceDialog>:null}
+      {shrinkNotice&&!revealNotice&&!helpOpen&&!outcomes[0]?<RaceDialog title="The playing area has shrunk" eyebrow="PLAYING AREA UPDATE" onClose={()=>setShrinkNotice(null)} footer={<>
         <button type="button" className="btn-secondary" onClick={()=>setShrinkNotice(null)}>Got it</button>
         <button type="button" className="btn-primary" onClick={()=>{setShrinkNotice(null);openMap();}}>View map</button>
       </>}>
         <p>Area {shrinkNotice.stage} is now active, with a {shrinkNotice.radius_m/1000} km radius.</p>
         <p>The final location is within the playing area. Open the map to check the updated area.</p>
       </RaceDialog>:null}
-      {helpOpen ? <RaceDialog title="How to play" eyebrow="RACE CONTROL / FIELD GUIDE" onClose={() => setHelpOpen(false)}>
+      {helpOpen&&!revealNotice ? <RaceDialog title="How to play" eyebrow="RACE CONTROL / FIELD GUIDE" onClose={() => setHelpOpen(false)}>
         <p>Find it. Prove it. Unlock it. Tap a challenge card for its full instructions, then submit your photo proof.</p>
         <p>Choose a challenge and submit photo proof. Challenges stay open to every team until the host approves a submission. The first approved team wins that challenge’s clue.</p>
         <p>Challenges reward Tier I, II or III clues. Find your unlocked clues in Your clues.</p>

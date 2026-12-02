@@ -1,5 +1,26 @@
 # Efficient game updates
 
+Admin-access repair on 2026-12-03: migration 46 corrected an ambiguous table alias
+in the admin snapshot branch. Both hosted admin sessions were verified loading
+successfully; before/after data hashes were unchanged. Migration 45 was also
+applied for the requested reveal feature, without revealing any destination.
+See [current reveal/confirmation status](reveal-destination-verification.md).
+
+Current GPS behavior (2026-12-03, Singapore): migration 44
+`restore_team_location_aggregation` (`20261202171906`) supersedes migration 43's
+single-phone restriction. Multiple consenting teammates can share independently;
+the browser renders one accuracy-weighted tracker. Averaging adds no server calls
+and has negligible server latency impact; each additional sharing device still
+adds its own GPS uploads. Snapshot, revision, relay and polling improvements remain.
+No app deployment was attempted for this restoration; deployment remains deferred.
+
+Restoration checks: 54 frontend unit tests, 11 local SQL tests and four browser
+tests passed, along with the production build. Tests cover concurrent independent
+devices, per-device lease rotation, stopping one phone without stopping teammates,
+weighted aggregation and map visibility on desktop/iPhone. Supabase MCP verified
+the unique team-only index is absent, the per-device upsert is restored, and the
+efficient snapshot RPC remains installed. All 44 migrations are recorded.
+
 Implemented on 2026-12-02. After explicit approval, Supabase MCP applied migration
 42 (`20261202153312`), 43 (`20261202153314`) and the separately approved missing
 migration 41 (`20261202155833`). All 43 local migration names are present in hosted
@@ -41,11 +62,12 @@ deployment pending"; no retry was made. Frontend/backend changes remain local.
   mutation broadcasts also use one bounded snapshot RPC.
 - Session reset clears cached socket location permissions; a previous game's
   GPS lease cannot carry tracking access into the next game.
-- Migration 43 enforces one consenting GPS phone per team. Concurrent claims
+- Historical migration 43 enforced one consenting GPS phone per team. Concurrent claims
   cannot both succeed; a different phone can claim after a stop or two minutes
   without a fix. A replaced lease cannot resume or stop the new tracker. Existing
-  duplicate GPS rows are reduced to their newest fix during migration.
-- The local frontend displays that player's actual coordinates and GPS accuracy,
+  duplicate GPS rows were reduced to their newest fix during migration. This
+  restriction has been removed by migration 44 without further GPS deletions.
+- The former single-player frontend displayed that player's actual coordinates and GPS accuracy,
   without averaging. Legacy multi-device snapshots deterministically select one
   latest fix. Other teammates' sharing controls are disabled while the current
   tracker is fresh; a server conflict stops retries. Existing per-device rival
@@ -89,7 +111,7 @@ instance count, media use and remaining monthly quotas still affect capacity.
 
 ## Rollout
 
-1. Database migrations are complete through 43, verified through Supabase MCP.
+1. Database migrations are complete through 44, verified through Supabase MCP.
 2. App deployment remains pending at the user's explicit request. When requested,
    deploy backend and frontend together, then reload open clients. No new
    credential or browser Supabase integration is required.

@@ -1,25 +1,25 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {teamLocationPins} from '../src/lib/gameMap.ts';
+import {aggregateTeamLocations} from '../src/lib/gameMap.ts';
 const now=Date.parse('2026-11-18T00:00:00Z');
 const fix=(device_id:string,lat:number,lng:number,accuracy_m=10)=>({team_id:'team',team_name:'Team',device_id,lat,lng,accuracy_m,revision:1,updated_at:new Date(now).toISOString()});
-test('a team pin follows one actual player rather than averaging coordinates',()=>{
- const old={...fix('a',1,103),updated_at:new Date(now-1000).toISOString()};
- const chosen=fix('b',2,104,25);
- assert.deepEqual(teamLocationPins([old,chosen],now),[chosen]);
- assert.deepEqual(teamLocationPins([chosen,old],now),[chosen]);
+test('multiple devices produce one team tracker and preserve device membership',()=>{
+ const result=aggregateTeamLocations([fix('a',1,103),fix('b',1,103.002)],now);
+ assert.equal(result.length,1);assert.equal(result[0].device_count,2);
+ assert.deepEqual(result[0].device_ids,['a','b']);assert.ok(Math.abs(result[0].lng-103.001)<.00001);
+ assert.ok(result[0].accuracy_m>100);
 });
-test('selection is deterministic and teams stay separate',()=>{
- const a=fix('a',1,103),b=fix('b',2,104);
- assert.equal(teamLocationPins([b,a],now)[0].device_id,'a');
- assert.equal(teamLocationPins([a,b],now)[0].device_id,'a');
- assert.equal(teamLocationPins([a,{...b,team_id:'other'}],now).length,2);
+test('more accurate readings contribute more and teams remain separate',()=>{
+ const result=aggregateTeamLocations([fix('a',1,103,10),fix('b',1,104,100),{...fix('a',2,105),team_id:'other'}],now);
+ assert.equal(result.length,2);assert.ok(result[0].lng<103.02);
 });
-test('stale and invalid fixes disappear without moving another players pin',()=>{
- const stale={...fix('a',1,103),updated_at:new Date(now-120000).toISOString()};
- assert.deepEqual(teamLocationPins([stale,fix('b',2,104)],now),[fix('b',2,104)]);
- assert.deepEqual(teamLocationPins([stale,fix('bad',NaN,104),{...fix('date',1,103),updated_at:'invalid'}],now),[]);
+test('stale devices expire and stopping one device preserves the other tracker',()=>{
+ const a=fix('a',1,103),b={...fix('b',1,104),updated_at:new Date(now-120001).toISOString()};
+ assert.equal(aggregateTeamLocations([a,b],now)[0].device_count,1);
+ assert.equal(aggregateTeamLocations([a],now)[0].lng,103);
+ assert.deepEqual(aggregateTeamLocations([b],now),[]);
 });
-test('duplicate device readings use their newest revision',()=>{
- assert.equal(teamLocationPins([fix('a',1,103),{...fix('a',2,104),revision:2}],now)[0].lng,104);
+test('averaging across the date line stays near the devices',()=>{
+ const tracker=aggregateTeamLocations([fix('a',1,179.9),fix('b',1,-179.9)],now)[0];
+ assert.ok(Math.abs(tracker.lng)>179);
 });
