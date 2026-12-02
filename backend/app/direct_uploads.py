@@ -37,10 +37,12 @@ def authorize(request_id, challenge_id, files, member):
 
 
 def get_upload(upload_id, team_id):
-    rows=(repo._select('proof_uploads').select('*,proof_upload_batches!inner(expires_at,submission_id)')
+    rows=(repo._select('proof_uploads').select('*,proof_upload_batches!inner(expires_at,submission_id,invalidated)')
           .eq('id',str(upload_id)).eq('team_id',team_id).limit(1).execute().data)
     if not rows:raise HTTPException(404,'Upload not found')
     row=rows[0]
+    if row['proof_upload_batches'].get('invalidated'):
+        raise HTTPException(410,'Session was reset. Start a new upload.')
     if datetime.fromisoformat(row['proof_upload_batches']['expires_at'].replace('Z','+00:00'))<=datetime.now(timezone.utc):
         raise HTTPException(410,'Upload session expired. Start a new upload.')
     repo.get_session(row['session_id'])

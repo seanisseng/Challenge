@@ -91,6 +91,17 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
   }, []);
 
   const applySnapshot = (snapshot: TeamState) => {
+    const resetVersion=snapshot.session.reset_version??0;
+    const previousResetVersion=currentState.current.session.reset_version??0;
+    if(snapshot.session.id===currentState.current.session.id&&resetVersion<previousResetVersion)return;
+    const reset=resetVersion!==previousResetVersion;
+    if(reset){
+      uploadController.current?.abort();setError(null);setMobileTab('board');
+      setOutcomes([]);setAnnouncements([]);setShrinkNotice(null);
+      notificationCursor.current=createClueCursor(snapshot);
+      shrinkCursor.current=createShrinkCursor(snapshot);
+      pendingMapEvents.current=[];
+    }
     gameRevision.current++;
     if(!detailsReady.current){
       // The first full load is a baseline, not a batch of newly earned rewards.
@@ -309,7 +320,7 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
           {mobileTab==='map'?(detailsLoading?<p role="status">Loading playing area…</p>:<PlayingArea data={state.map} status={state.session.status} sharing={sharing} teamId={state.team.id} teamNames={Object.fromEntries(state.progress.map(team=>[team.team_id,team.team_name]))}/>):null}
           <div className={mobileTab === "map" ? "hidden" : mobileTab === "board" ? "player-board-panel min-w-0" : "player-board-panel hidden min-w-0 lg:block"}>
             <CardTable
-              key={`${state.session.id}:${state.team.id}`} teamId={state.team.id}
+              key={`${state.session.id}:${state.team.id}:${state.session.reset_version??0}`} teamId={state.team.id}
               board={state.board}
               session={state.session}
               busy={busyId !== null}

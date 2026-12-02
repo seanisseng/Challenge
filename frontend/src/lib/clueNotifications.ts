@@ -5,6 +5,7 @@ type Snapshot = Pick<TeamState, "session" | "team" | "clues" | "clue_awards" | "
 export interface ClueCursor {
   sessionId: string;
   teamId: string;
+  resetVersion: number;
   clueIds: Set<string>;
   awardIds: Set<string>;
   rejectedIds: Set<string>;
@@ -12,7 +13,7 @@ export interface ClueCursor {
 }
 
 export function createClueCursor(snapshot: Snapshot): ClueCursor {
-  return { sessionId: snapshot.session.id, teamId: snapshot.team.id,
+  return { sessionId: snapshot.session.id, teamId: snapshot.team.id, resetVersion: snapshot.session.reset_version ?? 0,
     clueIds: new Set(snapshot.clues.map(clue => clue.id)),
     awardIds: new Set((snapshot.clue_awards ?? []).map(award => award.id)),
     rejectedIds: new Set(snapshot.my_submissions.filter(proof => proof.status === "rejected").map(proof => proof.id)),
@@ -20,7 +21,8 @@ export function createClueCursor(snapshot: Snapshot): ClueCursor {
 }
 
 export function readClueUpdates(previous: ClueCursor, snapshot: Snapshot) {
-  if (previous.sessionId !== snapshot.session.id || previous.teamId !== snapshot.team.id) {
+  if (previous.sessionId !== snapshot.session.id || previous.teamId !== snapshot.team.id
+      || previous.resetVersion !== (snapshot.session.reset_version ?? 0)) {
     return { cursor: createClueCursor(snapshot), clues: [], awards: [], rejections: [] };
   }
   const cursor = { ...previous, clueIds: new Set(previous.clueIds), awardIds: new Set(previous.awardIds), rejectedIds: new Set(previous.rejectedIds),

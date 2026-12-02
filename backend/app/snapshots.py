@@ -82,6 +82,7 @@ def _session_info(session: dict[str, Any]) -> dict[str, Any]:
     return {key:session[key] for key in ('id','name','room_code','status','team_count','active_task_limit')} | {
         'board_visible':session.get('board_visible',False),
         'board_reveal_version':session.get('board_reveal_version',0),
+        'reset_version':session.get('reset_version',0),
     }
 
 

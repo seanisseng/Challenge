@@ -266,6 +266,12 @@ export function deleteSession(sessionId: string): Promise<{ ok: boolean;media_cl
   return request(`/api/admin/sessions/${sessionId}`, { method: "DELETE" });
 }
 
+export function resetSession(sessionId: string, expectedVersion: number): Promise<{ok: boolean}> {
+  return request(`/api/admin/sessions/${sessionId}/reset`, {
+    method: 'POST', body: {expected_version: expectedVersion},
+  });
+}
+
 export function startSession(sessionId: string): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>(`/api/admin/sessions/${sessionId}/start`, {
     method: "POST",

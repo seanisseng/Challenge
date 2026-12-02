@@ -281,6 +281,21 @@ image replaces the challenge's reference; previous objects remain in storage.
 
 ## Admin board controls
 
+The host header includes **Reset session**, with confirmation. Apply migration
+`20260101000038_reset_session.sql` before deploying the updated backend/frontend.
+Reset keeps the session ID, room code, teams, player access, global clue catalog
+and map settings. It clears submissions, reviews, claims, unlocked clues and live
+locations, stops the shrink timer, and returns everyone to a hidden lobby board.
+The current built-in challenge catalog is copied and shuffled again, restoring
+removed challenges and clearing session-only challenge changes.
+
+Reset is atomic and serialized with submissions/reviews. The confirmation sends
+an expected reset version, so double clicks and retried requests cannot erase a
+new round. Old upload batches are invalidated; their capability records remain
+until the original expiry so orphan-media cleanup can safely remove their files.
+Legacy session-owned media remains subject to normal session-deletion cleanup.
+Connected players keep their access and receive the reset state immediately.
+
 Every new session receives the 49 built-in challenges from `challenge_templates`.
 Apply migration `20260101000033_random_challenge_board.sql` to shuffle that pool
 once per new session. The opening board takes the first `active_task_limit`

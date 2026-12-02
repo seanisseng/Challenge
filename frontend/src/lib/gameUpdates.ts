@@ -9,8 +9,10 @@ export interface AdminGameUpdate {
  changes:Pick<AdminState,'session'|'board'|'queue'|'progress'|'submissions'>;
 }
 export function mergeTeamGameUpdate(state:TeamState,event:TeamGameUpdate):TeamState {
+ if((event.changes.session?.reset_version??0)<(state.session.reset_version??0))return state;
  return event.session_id===state.session.id&&event.team_id===state.team.id?{...state,...event.changes}:state;
 }
 export function mergeAdminGameUpdate(state:AdminState,event:AdminGameUpdate):AdminState {
+ if((event.changes.session?.reset_version??0)<(state.session.reset_version??0))return state;
  return event.session_id===state.session.id?{...state,...event.changes}:state;
 }

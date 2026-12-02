@@ -17,3 +17,13 @@ test('game updates preserve map/identity and refuse other rooms or teams',()=>{
  assert.equal(mergeAdminGameUpdate(admin,update).map,admin.map);
  assert.equal(mergeAdminGameUpdate(admin,{...update,session_id:'other'}),admin);
 });
+
+test('updates from before a reset cannot bring back cleared progress',()=>{
+ const state={session:{id:'s',reset_version:1},team:{id:'t'},clues:[]} as unknown as TeamState;
+ const changes={session:{id:'s',reset_version:0},clues:[{id:'old'}]};
+ const event={kind:'team_update',session_id:'s',team_id:'t',changes} as TeamGameUpdate;
+ assert.equal(mergeTeamGameUpdate(state,event),state);
+ const admin={session:{id:'s',reset_version:1},submissions:[]} as unknown as AdminState;
+ const update={kind:'admin_update',session_id:'s',changes:{session:{id:'s',reset_version:0},submissions:[{id:'old'}]}} as AdminGameUpdate;
+ assert.equal(mergeAdminGameUpdate(admin,update),admin);
+});

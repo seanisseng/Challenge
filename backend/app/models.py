@@ -25,6 +25,10 @@ class JoinRequest(BaseModel):
     name: str | None = Field(default=None, max_length=40)  # Legacy clients; ignored.
 
 
+class SessionResetRequest(BaseModel):
+    expected_version: int = Field(ge=0, le=2147483646, strict=True)
+
+
 class ReviewRequest(BaseModel):
     note: str | None = Field(default=None, max_length=280)
 

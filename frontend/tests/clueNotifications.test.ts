@@ -48,6 +48,15 @@ test("removed and later restored clue IDs are not new rewards", () => {
   assert.deepEqual(readClueUpdates(removed.cursor, initial).clues, []);
 });
 
+test('reset clears the reward baseline so a clue can be earned again', () => {
+  const initial = snapshot();
+  const lobby = {...initial, session: {...initial.session, reset_version: 1}, clues: [], clue_awards: []};
+  const reset = readClueUpdates(createClueCursor(initial), lobby);
+  assert.deepEqual(reset.clues, []);
+  const earned = {...lobby, clues: initial.clues};
+  assert.deepEqual(readClueUpdates(reset.cursor, earned).clues.map(clue => clue.id), ['old']);
+});
+
 test("private rejected proofs appear once and never produce public announcements", () => {
   const proof: SubmissionRecord = { id: "proof", status: "pending", review_note: null, challenge_id: "challenge", photo_path: "private/proof.jpg", submitted_at: "2026-11-12T10:00:00Z", reviewed_at: null, team_member_id: "member" };
   const initial = { ...snapshot(), my_submissions: [proof] };

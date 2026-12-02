@@ -181,6 +181,13 @@ def get_session(session_id: str) -> dict[str, Any]:
     return rows[0]
 
 
+def reset_session(session_id: str, expected_version: int) -> None:
+    """Reset once per confirmed version; safe to replay after a lost response."""
+    rpc('reset_session', {
+        'p_session_id': session_id, 'p_expected_version': expected_version,
+    }, retry=True)
+
+
 def delete_session(session_id: str) -> bool:
     """Atomically queue media cleanup and cascade game records; return pending."""
     try:session_id=str(uuid.UUID(session_id))

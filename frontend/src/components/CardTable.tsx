@@ -23,7 +23,8 @@ export function CardTable({ board, session, teamId, busy, error, reviewNoticeId,
   const visible = session.board_visible && session.status === "active";
   const table = useCardTable(board, visible, session.board_reveal_version);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const {drafts,save,storageError,saving,restoring}=useSubmissionDrafts(`${session.id}:${teamId}`);
+  const draftScope=`${session.id}:${teamId}${session.reset_version?`:round-${session.reset_version}`:''}`;
+  const {drafts,save,storageError,saving,restoring}=useSubmissionDrafts(draftScope);
   const unsaved=Boolean(storageError)&&Object.values(drafts).some(draft=>draft.files.length||draft.text);
   useEffect(()=>{
     if(!busy&&!saving&&!unsaved)return;
@@ -71,7 +72,7 @@ export function CardTable({ board, session, teamId, busy, error, reviewNoticeId,
     return () => observer.disconnect();
   }, [board, filter, visible, updateOverflow]);
 
-  return <section className="hunt-table" aria-label="Challenge board">
+  return <section className={`hunt-table ${board.length === 8 ? "hunt-table--eight" : ""}`} aria-label="Challenge board">
     <div className="board-section-label">
       <h2>The board <span>· {visible ? board.length : "—"} in play</span></h2>
     </div>

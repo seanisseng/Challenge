@@ -3,7 +3,10 @@
 49 challenges. The original 29 were seeded for the **Game2** session (`95Q2X3`)
 by [`seed_challenges.sql`](../backend/supabase/seed_challenges.sql).
 Migration `20260101000034_sync_challenge_catalog.sql` synchronizes all 49 entries
-to Supabase. Future edits to this file require another database sync.
+to Supabase. Migration `20260101000037_sync_challenge_tiers.sql` moves
+Scenery, Twice and Natto for Everyone to Tier 1. Migration
+`20260101000039_refresh_challenge_catalog.sql` includes the latest content and
+Blindfold Sundae's Tier 1 reward. Future edits require another database sync.
 
 Every challenge unlocks the clue of its tier. The source list only pinned tiers
 on the birthday and rock-statue challenges, so the rest were assigned by effort
@@ -56,7 +59,7 @@ gives you" instead.
 | 24 | 2 | Youths in the Wild | Anywhere | Film another group without being spotted. The video should include narration like they are animals in a nat geo film. If you are spotted, delete the video and try again. | - |
 | 25 | 1 | Ninja Snap | Anywhere | Photograph another group without being spotted. If you are spotted, delete the photo and try again. | - |
 | 26 | 1 | One-Word Wonder | Any McDonald's | Choose 2 members to taste-test the McAirLandSea and describe the taste in one word. The team gets 5 attempts to say the same word. You may swap tasters between attempts, but the attempt count does not reset. | - |
-| 27 | 2 | Blindfold Sundae | Any ice cream cart | Find an ice cream uncle, pick one team member, buy 3 flavours, and have them identify all 3 blindfolded. | - |
+| 27 | 1 | Blindfold Sundae | Any ice cream cart | Find an old school ice cream uncle, pick one team member, buy 3 flavours, and have them identify all 3 blindfolded. | - |
 | 28 | 2 | Squirrel Safari | Anywhere | Find and take a picture of a Finlayson's squirrel. | - |
 | 29 | 2 | BA in the Wild | Anywhere | Find a person from BA in the wild and take a photo with them in person. SEED leaders, partners, parents and church staff do not count. You may call to arrange meeting them, but a photo must be taken in person. | - |
 | 30 | 2 | Snack Heritage Hunt | Anywhere | Find 3 traditional Singaporean snacks or pastries from any of these categories: crispy, chewy, spicy, coconut-based, or pandan-flavoured. You may snap a picture of yourself biting each food item! | - |
@@ -68,16 +71,16 @@ gives you" instead.
 | 36 | 1 | Thanks and Mash | Anywhere | Have a Thanksgiving meal: eat some sort of poultry and mashed potatoes. Every team member must share something they are thankful for! | - |
 | 37 | 1 | Count Your Steps | Bukit Arang | In Bukit Arang, how many steps are there from EB1 to E3? | - |
 | 38 | 2 | Mall Carol Crew | In front of any mall | Go caroling in front of a mall and sing at least 2 songs. | - |
-| 39 | 2 | Scenery, Twice | Anywhere | Take a picture of some scenery and make a photorealistic drawing of it. Submit pictures of both the scenery and the drawing. | - |
+| 39 | 1 | Scenery, Twice | Anywhere | Take a picture of some scenery and make a photorealistic drawing of it. Submit pictures of both the scenery and the drawing. | - |
 | 40 | 1 | Zi Char Rankings | Any Zi Char stall | Buy a different noodle or rice dish for each person. Rank the dishes from best to worst! | - |
 | 41 | 1 | Pau Partners | Anywhere selling Amy Yip pau | Buy an Amy Yip pau and have 2 people finish it. | - |
-| 42 | 3 | FrankenRice | A biryani stall, a chicken rice stall, and a nasi lemak stall | Buy rice from a biryani stall, chicken from a chicken rice stall, and vegetables from a nasi lemak stall. Assemble them into a dish and eat it. | - |
-| 43 | 2 | Natto for Everyone | Anywhere | Find natto and have everyone in the group try it. | - |
-| 44 | 2 | Yo-Chi Price Is Right | Yo-Chi | Make a Yo-Chi bowl and predict its price. The actual price must be within $1.50 of your prediction. | - |
-| 45 | 1 | Moustache Moment | Anywhere | Draw moustaches on your faces and snap a picture! | - |
-| 46 | 2 | Picnic Perfect | Any picnic spot | Have a picnic with a mat, a drink, and a savoury or sweet snack. Take an Instagrammable picture of the setup with your team members in it. | - |
+| 42 | 3 | FrankenRice | A briyani stall, a chicken rice stall, and a nasi lemak stall | Buy rice from a briyani stall, chicken from a chicken rice stall, and vegetables from a nasi lemak stall. Assemble them into a dish and eat it. | - |
+| 43 | 1 | Natto for Everyone | Anywhere | Find natto and have everyone in the group try it. | - |
+| 44 | 2 | Yo-Chi Price Is Right | Yo-Chi | Make a Yo-Chi bowl and predict its price. The actual price must be within $1.00 of your prediction. | - |
+| 45 | 1 | Moustache Moment | Anywhere | Draw moustaches on your faces and snap a picture! Everyone in the team must have a moustache drawn on your face. | - |
+| 46 | 2 | Picnic Perfect | Any picnic spot | Have a picnic with a mat, a drink, and a savoury or sweet snack. Take an Instagrammable picture of the setup with your team members in it. The picture must not have a building in sight! | - |
 | 47 | 2 | Mural Doppelgangers | An MRT mural | Reenact the contents of an MRT mural with your group and take a picture in front of it. | - |
-| 48 | 2 | Angsana Instinct | Anywhere | Find an angsana tree without Googling. | - |
+| 48 | 2 | Heritage Lovers | Heritage Tree | Find a hertiage tree and as a group hug the tree. You may use google to find a heritage tree. Send the picture of the group hugging the tree as well as verification that the tree is a heritage tree. | - |
 | 49 | 1 | Next Stop, No Script | Anywhere | Perform the MRT announcement in Malay and Tamil without referencing a script. | - |
 
 
@@ -96,7 +99,7 @@ fill in the `Img` column to attach one.
 
 | Tier | Count | Character |
 |------|-------|-----------|
-| 1 | 15 | Quick, doable anywhere, low commitment |
-| 2 | 24 | Needs a specific place, a purchase, or some nerve |
+| 1 | 18 | Quick, doable anywhere, low commitment |
+| 2 | 21 | Needs a specific place, a purchase, or some nerve |
 | 3 | 10 | Long, physical, or locked to one location |
 

@@ -164,6 +164,23 @@ body:has(.race-player) { min-height: 100dvh; }
   .draw-deck-label { margin-top: 1px; font-size: 12px; line-height: 16px; }
 }
 .draw-deck--drawing .draw-deck-top > .flop-card-back { animation: deck-top-lift 600ms ease-out; }
+/* Eight challenges share three rows sized to the phone's remaining viewport. */
+@media (max-width: 1023px) {
+  .hunt-table--eight .challenge-list-frame { --deck-rail-height: 44px; }
+  .hunt-table--eight .challenge-list { flex: 1; grid-template-rows: repeat(3, minmax(140px, 1fr)); gap: 10px; padding: 8px 6px; }
+  .hunt-table--eight .flop-slot .challenge-card { height: 100%; min-height: 140px; aspect-ratio: auto; }
+  .hunt-table--eight .flop-card-front { padding-top: 8px; }
+  .hunt-table--eight .flop-card-front .card-tier-stamp { width: 26px; height: 24px; min-height: 24px; font-size: 20px; }
+  .hunt-table--eight .flop-card-front .ticket-card-title { margin-top: 4px; line-height: 18px; -webkit-line-clamp: 3; }
+  .hunt-table--eight .flop-card-front:has(.proof-status) .ticket-card-title { -webkit-line-clamp: 2; }
+  .hunt-table--eight .flop-card-front .ticket-card-topline .proof-status { bottom: 30px; min-height: 20px; line-height: 18px; }
+  .hunt-table--eight .flop-card-front .ticket-card-footer { min-height: 28px; padding-top: 3px; padding-bottom: 3px; }
+  .hunt-table--eight .draw-deck { padding: 2px 0; }
+  .hunt-table--eight .draw-deck-stack { width: 20px; height: 26px; }
+  .hunt-table--eight .draw-deck .flop-card-back b { font-size: 7px; }
+  .hunt-table--eight .draw-deck .flop-card-back svg { display: none; }
+  .hunt-table--eight .draw-deck-label { margin-top: 0; font-size: 12px; line-height: 14px; }
+}
 .deck-draw-flight { position: fixed; z-index: 35; pointer-events: none; transform-origin: center; animation: deck-draw 600ms cubic-bezier(.2,.65,.3,1) var(--deal-delay) both; }
 .flop-slot--dealing .challenge-card { animation: deck-card-arrive 600ms steps(1, end) var(--deal-delay) both; }
 .flop-slot--dealing .flop-card-inner { animation-duration: 480ms; animation-delay: calc(var(--deal-delay) + 600ms); }

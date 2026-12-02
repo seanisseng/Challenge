@@ -20,6 +20,7 @@ export interface SessionInfo {
   active_task_limit: number;
   board_visible: boolean;
   board_reveal_version: number;
+  reset_version?: number;
 }
 
 export interface SubmissionSummary {

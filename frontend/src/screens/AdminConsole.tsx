@@ -11,6 +11,7 @@ import { ReviewTab, CodesTab, CluesTab, ProgressTab } from "../components/RaceHo
 import { BoardUnavailable, ConnectionNotice } from "../components/ConnectionNotice";
 import { HostSubmissionNotifications } from "../components/HostSubmissionNotifications";
 import { DeleteSessionButton } from "../components/DeleteSessionButton";
+import { ResetSessionButton } from "../components/ResetSessionButton";
 import { ArrowLeftRight, Flag, LogOut, PlaneTakeoff, Users } from "lucide-react";
 
 import {
@@ -120,7 +121,10 @@ export default function AdminConsole({ onSignOut }: Props) {
   const status = useLiveSocket<AdminState | MapEvent | AdminGameUpdate>(
     sessionId && adminToken ? adminSocketUrl(adminToken, sessionId) : null,
     (snapshot) => {
-      if (snapshot.kind === "admin") setGameState(current=>({...snapshot,map:current?.session.id===snapshot.session.id?mergeMapSnapshot(current.map,snapshot.map):snapshot.map}));
+      if (snapshot.kind === "admin") setGameState(current=>{
+        if(current?.session.id===snapshot.session.id&&(snapshot.session.reset_version??0)<(current.session.reset_version??0))return current;
+        return {...snapshot,map:current?.session.id===snapshot.session.id?mergeMapSnapshot(current.map,snapshot.map):snapshot.map};
+      });
       else if(snapshot.kind==='admin_update')setGameState(current=>current?mergeAdminGameUpdate(current,snapshot):current);
       else setState(current=>current&&snapshot.session_id===current.session.id?{...current,map:applyMapEvent(current.map,snapshot)}:current);
     },
@@ -244,6 +248,13 @@ export default function AdminConsole({ onSignOut }: Props) {
         <div className="header-danger-zone">{session.status === "active" ? <button type="button" className="header-end-game" onClick={() => {
           if (window.confirm("End the game for everyone?")) void run(() => endSession(session.id), "could not end session");
         }}><Flag size={15} aria-hidden="true" />End game</button> : null}
+        <ResetSessionButton key={session.id} session={session} onReset={id => {
+          setSelectedSubmissionId(null); setReviewTarget(null); setTab('board');
+          setDeletionNotice('Session reset. The full challenge pool is ready in the lobby.');
+          void reloadSessions();
+          void fetchAdminState(id).then(snapshot => setGameState(current => current?.session.id === id ? snapshot : current))
+            .catch(err => fail(err, 'Session reset, but the refreshed board could not load.'));
+        }}/>
         <DeleteSessionButton session={session} onDeleted={sessionDeleted} /></div>
         </div>
       </header>

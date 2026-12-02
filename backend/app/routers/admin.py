@@ -19,6 +19,7 @@ from app.models import (
     ReviewRequest,
     ReorderQueueRequest,
     SessionCreateRequest,
+    SessionResetRequest,
 )
 from app.realtime import hub
 from app.map_runtime import map_runtime
@@ -76,6 +77,14 @@ def delete_session(session_id: str, background: BackgroundTasks) -> dict[str, An
     background.add_task(hub.close_room, session_id)
     background.add_task(map_runtime.cancel, session_id)
     return {"ok": True,**({'media_cleanup_pending':True} if pending else {})}
+
+
+@router.post("/sessions/{session_id}/reset")
+def reset_session(session_id: str, payload: SessionResetRequest, background: BackgroundTasks) -> dict[str, Any]:
+    repo.reset_session(session_id, payload.expected_version)
+    background.add_task(map_runtime.cancel, session_id)
+    background.add_task(hub.broadcast, session_id)
+    return {"ok": True}
 
 
 @router.post("/sessions/{session_id}/start")

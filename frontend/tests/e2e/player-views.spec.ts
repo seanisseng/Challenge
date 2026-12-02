@@ -311,7 +311,7 @@ test("replacement cards draw from the visible deck and reduced motion skips the 
 });
 
 for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
-  for (const count of [6, 10]) {
+  for (const count of [6, 8, 10]) {
     test(`mobile overview ${size.width}x${size.height} with ${count} challenges`, async ({ page }, info) => {
       test.skip(!["phone", "iphone-webkit"].includes(info.project.name), "Mobile viewport checks");
       await page.setViewportSize(size);
@@ -341,10 +341,10 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
       expect(await list.evaluate(el => el.scrollLeft)).toBe(0);
       const nav = (await page.getByRole("navigation", { name: "Game views" }).boundingBox())!;
       for (const row of await page.locator(".challenge-card").all()) {
-        expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(175);
-        expect((await row.boundingBox())!.height).toBeLessThanOrEqual(192);
+        expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(count === 8 ? 140 : 175);
+        if (count !== 8) expect((await row.boundingBox())!.height).toBeLessThanOrEqual(192);
       }
-      if (count === 6) {
+      if (count <= 8) {
         expect(await list.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
         const last = (await page.locator(".challenge-card").last().boundingBox())!;
         expect(last.y + last.height).toBeLessThanOrEqual(nav.y);
@@ -357,12 +357,47 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
       }
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.screenshot({ path: `artifacts/compact-board-${size.width}x${size.height}-${count}${info.project.name === "iphone-webkit" ? "-webkit" : ""}.png` });
+      if (count === 8) {
+        const cards = page.locator('.challenge-card');
+        for (const card of await cards.all()) {
+          const box = (await card.boundingBox())!;
+          expect(box.y).toBeGreaterThanOrEqual((await list.boundingBox())!.y);
+          expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+          await card.click();
+          await expect(page.getByRole('dialog')).toBeVisible();
+          await page.getByRole('button', { name: 'Close challenge' }).click();
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+        }
+        expect(await list.evaluate(el => el.scrollTop)).toBe(0);
+      }
       await list.evaluate(el => el.scrollTop = el.scrollHeight);
       const last = (await page.locator(".challenge-card").last().boundingBox())!;
       expect(last.y + last.height).toBeLessThanOrEqual(nav.y);
     });
   }
 }
+
+test('eight-card phone board fits safe areas and live changes in board size', async ({ page }, info) => {
+  test.skip(!['phone', 'iphone-webkit'].includes(info.project.name), 'Mobile viewport checks');
+  const fixture = await playerFixture(page, 8);
+  const eight = [...fixture.state.board];
+  await page.goto('/');
+  await page.addStyleTag({ content: '.race-player { --player-safe-top: 47px; --player-safe-bottom: 34px; }' });
+  const list = page.locator('.challenge-list');
+  await expect(page.locator('.challenge-card')).toHaveCount(8);
+  expect(await list.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  fixture.state.board = eight.slice(0, 6);fixture.push();
+  await expect(page.locator('.challenge-card')).toHaveCount(6);
+  fixture.state.board = eight;fixture.push();
+  await expect(page.locator('.challenge-card')).toHaveCount(8);
+  await expect.poll(() => list.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  const nav = (await page.locator('.player-mobile-nav').boundingBox())!;
+  for (const card of await page.locator('.challenge-card').all()) {
+    const box = (await card.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+  }
+  await expect(page.getByRole('button', { name: /Egg-istential Crisis/ })).toBeInViewport({ ratio: 1 });
+});
 
 test("player views use readable tickets, clue badges and accessible race progress", async ({ page }, info) => {
   const fixture = await playerFixture(page);
