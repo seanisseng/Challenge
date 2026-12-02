@@ -23,7 +23,7 @@ def deletion(monkeypatch):
 
 def test_host_can_delete_only_the_requested_session(deletion):
     client, headers, delete, close = deletion
-    response = client.delete("/api/admin/sessions/selected-session", headers=headers)
+    response = client.request('DELETE',"/api/admin/sessions/selected-session", headers=headers,json={'confirmation':'delete'})
     assert response.status_code == 200
     assert response.json() == {"ok": True}
     delete.assert_called_once_with("selected-session")
@@ -37,10 +37,19 @@ def test_deletion_requires_host_authentication(deletion):
     close.assert_not_awaited()
 
 
+def test_deletion_requires_exact_typed_confirmation(deletion):
+    client,headers,delete,close=deletion
+    for body in (None,{}, {'confirmation':'reset'}, {'confirmation':'DELETE'}, {'confirmation':'delete '}, {'confirmation':True}):
+        response=client.request('DELETE','/api/admin/sessions/selected-session',headers=headers,json=body)
+        assert response.status_code==422
+    delete.assert_not_called()
+    close.assert_not_awaited()
+
+
 def test_missing_session_does_not_disconnect_players(deletion):
     client, headers, delete, close = deletion
     delete.side_effect = HTTPException(status_code=404, detail="session not found")
-    response = client.delete("/api/admin/sessions/missing", headers=headers)
+    response = client.request('DELETE',"/api/admin/sessions/missing", headers=headers,json={'confirmation':'delete'})
     assert response.status_code == 404
     close.assert_not_awaited()
 
@@ -63,7 +72,7 @@ def test_repository_returns_404_when_nothing_deleted(monkeypatch):
 
 def test_pending_storage_cleanup_is_reported_and_players_are_disconnected(deletion):
     client,headers,delete,close=deletion;delete.return_value=True
-    response=client.delete('/api/admin/sessions/selected-session',headers=headers)
+    response=client.request('DELETE','/api/admin/sessions/selected-session',headers=headers,json={'confirmation':'delete'})
     assert response.json()=={'ok':True,'media_cleanup_pending':True}
     close.assert_awaited_once_with('selected-session')
 

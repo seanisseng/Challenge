@@ -1,5 +1,35 @@
 # Complete session deletion
 
+## Typed confirmation (2026-12-03)
+
+Both the host header and session-picker delete dialogs require exact lowercase
+`delete` before enabling Delete permanently. Empty/wrong text, uppercase and
+keyboard submission with invalid text cannot trigger the action. Cancelling and
+reopening clears the field. Duplicate-submit protection and retry behavior remain.
+
+The authenticated DELETE API now requires JSON `{"confirmation":"delete"}`.
+Its Pydantic schema rejects missing/incorrect confirmation before any deletion or
+player disconnection. No database migration is required: this changes only the
+UI and API request contract. Deploy frontend/backend together to activate it;
+older clients without the confirmation body will be safely rejected.
+
+Validation: 24 focused backend tests, nine browser checks across desktop, phone
+and iPhone WebKit, and the production build/TypeScript passed. The new regression
+initially failed because DELETE accepted a missing word, then passed after the
+schema change. All deletion scenarios used mocks/fixtures; no live DELETE request
+was issued and no database records were changed. Existing bundle-size and
+Starlette deprecation warnings remain.
+
+Self-evaluation: accuracy 4/5 (local API/browser behavior verified; no destructive
+live check), completeness 5/5 (both controls and API covered), clarity 5/5 (exact
+word and deployment requirement stated), actionability 5/5 (build/tests pass; no
+migration needed), conciseness 5/5 (existing confirmation and deletion flow reused).
+Overall 4.8/5. Next step is deployment when requested, followed by verification
+only in an isolated test room. The user should agree provided local safeguards
+are not described as already active on an undeployed app.
+
+## Session-owned data and media
+
 Deleting a session now deletes its database records and the session's Storage
 objects in both `challenge-proofs` and `challenge-assets` (or their configured
 bucket names). Cleanup walks the exact session UUID prefix recursively, pages

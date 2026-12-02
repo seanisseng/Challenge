@@ -31,6 +31,10 @@ class SessionResetRequest(BaseModel):
     confirmation: Literal['reset']
 
 
+class SessionDeleteRequest(BaseModel):
+    confirmation: Literal['delete']
+
+
 class BoardSizeRequest(BaseModel):
     active_task_limit: int = Field(ge=1, le=24, strict=True)
     expected_limit: int = Field(ge=1, le=24, strict=True)

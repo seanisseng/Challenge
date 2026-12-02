@@ -22,6 +22,7 @@ from app.models import (
     ReorderQueueRequest,
     SessionCreateRequest,
     SessionResetRequest,
+    SessionDeleteRequest,
 )
 from app.realtime import hub
 from app.map_runtime import map_runtime
@@ -79,7 +80,7 @@ def session_state(session_id: str,response:Response,efficient:bool=False,since:s
 
 
 @router.delete("/sessions/{session_id}")
-def delete_session(session_id: str, background: BackgroundTasks) -> dict[str, Any]:
+def delete_session(session_id: str, payload: SessionDeleteRequest, background: BackgroundTasks) -> dict[str, Any]:
     pending=repo.delete_session(session_id)
     background.add_task(hub.close_room, session_id)
     background.add_task(map_runtime.cancel, session_id)

@@ -276,8 +276,8 @@ export function fetchAdminState(sessionId: string,options:{signal?:AbortSignal}=
   return request<AdminState>(`/api/admin/sessions/${sessionId}/state?efficient=true`,{signal:options.signal});
 }
 
-export function deleteSession(sessionId: string): Promise<{ ok: boolean;media_cleanup_pending?:boolean }> {
-  return request(`/api/admin/sessions/${sessionId}`, { method: "DELETE" });
+export function deleteSession(sessionId: string,confirmation:'delete'): Promise<{ ok: boolean;media_cleanup_pending?:boolean }> {
+  return request(`/api/admin/sessions/${sessionId}`, { method: "DELETE",body:{confirmation} });
 }
 
 export function resetSession(sessionId: string, expectedVersion: number,confirmation:'reset'): Promise<{ok: boolean}> {
