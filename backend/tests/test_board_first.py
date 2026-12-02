@@ -37,8 +37,9 @@ def test_board_restore_reads_only_critical_data_in_parallel(monkeypatch):
 
 
 def test_lightweight_state_skips_presence_and_location_access(monkeypatch):
+    from app.routers.play import state_member
     member=identity()
-    app.dependency_overrides[current_member]=lambda:member
+    app.dependency_overrides[state_member]=lambda:member
     snapshot=Mock(return_value={'kind':'team','loading_details':True,'board':[]})
     monkeypatch.setattr(snapshots,'team_board_payload',snapshot)
     touch=Mock();access=Mock()
@@ -51,7 +52,7 @@ def test_lightweight_state_skips_presence_and_location_access(monkeypatch):
         snapshot.assert_called_once_with(member)
         touch.assert_not_called();access.assert_not_called()
     finally:
-        app.dependency_overrides.pop(current_member,None)
+        app.dependency_overrides.pop(state_member,None)
 
 
 def test_join_with_team_code_can_request_the_lightweight_board(monkeypatch):

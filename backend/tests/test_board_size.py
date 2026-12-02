@@ -65,6 +65,9 @@ def test_repository_uses_replay_safe_board_size_rpc(monkeypatch):
 
 
 def test_live_updates_keep_reset_version_and_current_board_limit(monkeypatch):
+    monkeypatch.setattr(repo,'read_game_snapshot',lambda **_: {
+        'session':{'id':'selected','name':'Game','room_code':'CODE','team_count':2,'status':'active','board_visible':True,'active_task_limit':8,'reset_version':3},
+        'board':[],'submissions':[],'clues':[]})
     monkeypatch.setattr(repo, 'get_session', lambda _: {
         'id': 'selected', 'status': 'active', 'board_visible': True,
         'active_task_limit': 8, 'reset_version': 3,

@@ -87,6 +87,7 @@ export interface ClueAward {
 }
 
 export interface TeamState {
+  history_more?:boolean;
   /** Board-only restore; the remaining panels are still loading. */
   loading_details?: boolean;
   map?: GameMapState;
@@ -128,6 +129,7 @@ export interface AdminTeam {
 }
 
 export interface AdminState {
+  history_more?:boolean;
   map?: GameMapState;
   kind: "admin";
   session: SessionInfo;

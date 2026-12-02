@@ -1,27 +1,23 @@
 export interface MapPoint { lat:number; lng:number }
 export interface MapStage extends MapPoint { radius_m:number; after_seconds:number|null }
 export interface DeviceLocation extends MapPoint {team_id:string;team_name:string;device_id:string;accuracy_m:number;updated_at:string;revision:number}
-export interface TeamLocation extends MapPoint {team_id:string;team_name:string;accuracy_m:number;updated_at:string;device_count:number;device_ids:string[]}
-
-/** Accuracy-weighted spherical center; radius includes device spread, not just GPS precision. */
-export function aggregateTeamLocations(locations:DeviceLocation[],now?:number):TeamLocation[] {
+/** One actual GPS fix per team; legacy multi-device snapshots use the latest fix. */
+export function teamLocationPins(locations:DeviceLocation[],now?:number):DeviceLocation[] {
   const devices=new Map<string,DeviceLocation>();
   for(const fix of locations) {
-    if(now!==undefined&&now-Date.parse(fix.updated_at)>=120000)continue;
-    if(!Number.isFinite(fix.lat)||!Number.isFinite(fix.lng)||!Number.isFinite(fix.accuracy_m))continue;
+    const timestamp=Date.parse(fix.updated_at);
+    if(!Number.isFinite(timestamp)||(now!==undefined&&now-timestamp>=120000))continue;
+    if(!Number.isFinite(fix.lat)||Math.abs(fix.lat)>85||!Number.isFinite(fix.lng)||Math.abs(fix.lng)>180||!Number.isFinite(fix.accuracy_m)||fix.accuracy_m<0)continue;
     const id=fix.team_id+':'+fix.device_id;
     if(!devices.has(id)||devices.get(id)!.revision<fix.revision)devices.set(id,fix);
   }
-  const groups=new Map<string,DeviceLocation[]>();
-  for(const fix of devices.values())groups.set(fix.team_id,[...(groups.get(fix.team_id)??[]),fix]);
-  return [...groups].map(([team_id,fixes])=>{
-    let x=0,y=0,z=0;
-    for(const fix of fixes){const lat=fix.lat*Math.PI/180,lng=fix.lng*Math.PI/180,w=1/Math.max(10,fix.accuracy_m)**2;x+=w*Math.cos(lat)*Math.cos(lng);y+=w*Math.cos(lat)*Math.sin(lng);z+=w*Math.sin(lat);}
-    const point=fixes.length===1?{lat:fixes[0].lat,lng:fixes[0].lng}:{lat:Math.atan2(z,Math.hypot(x,y))*180/Math.PI,lng:Math.atan2(y,x)*180/Math.PI};
-    const latest=fixes.reduce((a,b)=>Date.parse(a.updated_at)>Date.parse(b.updated_at)?a:b);
-    return {...point,team_id,team_name:latest.team_name,device_count:fixes.length,device_ids:fixes.map(f=>f.device_id).sort(),updated_at:latest.updated_at,
-      accuracy_m:Math.max(...fixes.map(fix=>mapDistance(point,fix)+fix.accuracy_m))};
-  });
+  const teams=new Map<string,DeviceLocation>();
+  for(const fix of devices.values()) {
+    const old=teams.get(fix.team_id);
+    const comparison=old?Date.parse(fix.updated_at)-Date.parse(old.updated_at)||fix.revision-old.revision||old.device_id.localeCompare(fix.device_id):1;
+    if(!old||comparison>0)teams.set(fix.team_id,fix);
+  }
+  return [...teams.values()];
 }
 export interface GameMapState {
   can_track_teams?:boolean;

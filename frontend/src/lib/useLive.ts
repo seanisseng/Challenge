@@ -1,14 +1,15 @@
 /** WebSocket delivery with bounded reconnects and HTTP reconciliation. */
 import {useEffect,useRef,useState} from 'react';
+import {stateTag,syncDelay} from './statePolling';
 
 export type ConnectionStatus='connecting'|'live'|'reconnecting'|'syncing'|'offline';
 const HEARTBEAT_MS=20_000;
-const HEALTH_SYNC_MS=30_000;
+const HEALTH_SYNC_MS=60_000;
 const FALLBACK_SYNC_MS=5_000;
 
 export function useLiveSocket<T>(
  url:string|null,onSnapshot:(snapshot:T)=>void,onUnauthorized?:()=>void,
- refresh?:(signal:AbortSignal)=>Promise<T>,
+ refresh?:(signal:AbortSignal,since?:string)=>Promise<T|undefined>,
  getVersion?:()=>number,
 ):ConnectionStatus{
  const [status,setStatus]=useState<ConnectionStatus>('connecting');
@@ -23,6 +24,7 @@ export function useLiveSocket<T>(
   let heartbeat:number|undefined,retry:number|undefined,connectTimeout:number|undefined;
   let syncTimer:number|undefined,syncDue=0,syncController:AbortController|null=null;
   let attempt=0,lastReceived=Date.now(),revision=0;
+  let acceptedTag:string|undefined;
   let socketHasState=false,everConnected=false,httpFresh=false,unavailable=false,needsSync=false;
   const visible=()=>document.visibilityState!=='hidden';
 
@@ -66,9 +68,9 @@ export function useLiveSocket<T>(
    const startedGameVersion=gameVersion.current?.();
    const timeout=window.setTimeout(()=>controller.abort(),10_000);
    try{
-    const snapshot=await refreshState.current(controller.signal);
+    const snapshot=await refreshState.current(controller.signal,acceptedTag);
     if(disposed||controller.signal.aborted||startedRevision!==revision||startedGameVersion!==gameVersion.current?.())return;
-    handler.current(snapshot);
+    if(snapshot!==undefined){handler.current(snapshot);acceptedTag=stateTag(snapshot);}
     httpFresh=true;unavailable=false;needsSync=false;everConnected=true;updateStatus();
    }catch(error){
     if(disposed)return;
@@ -78,7 +80,7 @@ export function useLiveSocket<T>(
    }finally{
     window.clearTimeout(timeout);
     if(syncController===controller)syncController=null;
-    scheduleSync(startedRevision!==revision&&needsSync?0:socketHasState&&!needsSync?HEALTH_SYNC_MS:FALLBACK_SYNC_MS);
+    scheduleSync(startedRevision!==revision&&needsSync?0:syncDelay(socketHasState&&!needsSync));
    }
   }
   function scheduleReconnect(immediate=false){

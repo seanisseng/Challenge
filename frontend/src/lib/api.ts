@@ -2,7 +2,8 @@ import type { MapPoint,MapStage } from "./gameMap";
 import {resolveApiBaseUrl} from './apiBaseUrl';
 import type {SubmissionDraft} from './submissionDraft';
 import {draftError} from './submissionDraft';
-import type {EvidenceAttachment} from './types';
+import type {EvidenceAttachment,AdminSubmission} from './types';
+import type {TeamGameUpdate,AdminGameUpdate} from './gameUpdates';
 /**
  * Thin fetch wrapper around the FastAPI backend.
  *
@@ -141,6 +142,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     );
   }
 
+  if(response.status===304)return undefined as T;
   if (!response.ok) {
     let detail = `request failed (${response.status})`;
     try {
@@ -173,7 +175,19 @@ export async function joinTeam(code: string): Promise<TeamState> {
 }
 
 export function fetchTeamState(token?: string,options:{signal?:AbortSignal}={}): Promise<TeamState> {
-  return request<TeamState>("/api/state", { teamToken: token,signal:options.signal });
+  return request<TeamState>("/api/state?efficient=true", { teamToken: token,signal:options.signal });
+}
+
+export function pollTeamState(token:string|undefined,signal:AbortSignal,since?:string):Promise<TeamState|TeamGameUpdate|undefined> {
+  return request(`/api/state?efficient=true${since?`&since=${encodeURIComponent(since)}`:''}`,{teamToken:token,signal});
+}
+
+export function pollAdminState(sessionId:string,signal:AbortSignal,since?:string):Promise<AdminState|AdminGameUpdate|undefined> {
+  return request(`/api/admin/sessions/${sessionId}/state?efficient=true${since?`&since=${encodeURIComponent(since)}`:''}`,{signal});
+}
+
+export function fetchSubmissionHistory(sessionId:string,before?:string):Promise<{items:AdminSubmission[];more:boolean;next:string|null}> {
+  return request(`/api/admin/sessions/${sessionId}/submissions/history${before?`?before=${encodeURIComponent(before)}`:''}`);
 }
 
 export function fetchTeamBoard(token?:string,options:{signal?:AbortSignal}={}):Promise<TeamState>{
@@ -259,7 +273,7 @@ export function createSession(input: {
 }
 
 export function fetchAdminState(sessionId: string,options:{signal?:AbortSignal}={}): Promise<AdminState> {
-  return request<AdminState>(`/api/admin/sessions/${sessionId}/state`,{signal:options.signal});
+  return request<AdminState>(`/api/admin/sessions/${sessionId}/state?efficient=true`,{signal:options.signal});
 }
 
 export function deleteSession(sessionId: string): Promise<{ ok: boolean;media_cleanup_pending?:boolean }> {

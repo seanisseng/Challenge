@@ -3,7 +3,7 @@ import type { GameMapState,MapPoint,MapStage } from '../lib/gameMap';
 import { configureMap,startMapTimer,pauseMapTimer,resumeMapTimer,resetMapTimer,shrinkMapArea,seekMapTimer,setTeamLocationVisibility,ApiError } from '../lib/api';
 import {MapPin,Trash2,Plus,RotateCcw,Save,Minimize2,Play,Pause} from 'lucide-react';
 import {ShrinkTimeline} from './ShrinkTimeline';
-import {aggregateTeamLocations} from '../lib/gameMap';
+import {teamLocationPins} from '../lib/gameMap';
 import {clockText,shrinkTimeline} from '../lib/shrinkTimeline';
 import '../game-map.css';
 const MapCanvas=lazy(()=>import('./MapCanvas'));
@@ -21,7 +21,7 @@ export function HostMap({sessionId,status,data,onReload,teamNames}:{sessionId:st
  const clock=shrinkTimeline(data?.plan?.stages??[],data?.started_at?Math.max(0,(clockNow-Date.parse(data.started_at))/1000):0,data?.stage_index??0,Boolean(data?.started_at)&&status==='active');
  const finalZone=Boolean(data?.configured&&(data.stage_index>=data.stage_count-1));
  const locations=(data?.locations??[]).filter(point=>now+offset-Date.parse(point.updated_at)<120000);
- const trackers=aggregateTeamLocations(locations,serverNow);
+ const trackers=teamLocationPins(locations,serverNow);
  const signature=JSON.stringify([data?.plan,data?.finish]);
  useEffect(()=>{setStages(data?.plan?.stages??[]);setFinish(data?.finish??null);},[signature]);
  const locked=Boolean(data?.started_at||(data?.stage_index??0)>0);
@@ -84,7 +84,7 @@ export function HostMap({sessionId,status,data,onReload,teamNames}:{sessionId:st
     const visible=!(data?.hidden_team_ids??[]).includes(teamId);
     return <li key={teamId}><label><input type="checkbox" checked={visible} disabled={busy} aria-label={`Show ${name} to other players`} onChange={event=>void run(()=>setTeamLocationVisibility(sessionId,teamId,event.target.checked))}/><strong>{name}</strong><span>{visible?'Shown to other players':'Hidden from other players'}</span></label></li>;
    })}</ul>
-  <section className="map-roster"><h3>Shared locations ({trackers.length} team{trackers.length===1?'':'s'})</h3><ul>{trackers.map(point=><li key={point.team_id}><strong>{teamNames[point.team_id]??point.team_name}</strong><span>{point.device_count} device{point.device_count===1?'':'s'} &middot; Estimated area {Math.round(point.accuracy_m)} m</span></li>)}</ul></section>
+  <section className="map-roster"><h3>Shared locations ({trackers.length} team{trackers.length===1?'':'s'})</h3><ul>{trackers.map(point=><li key={point.team_id}><strong>{teamNames[point.team_id]??point.team_name}</strong><span>One player &middot; GPS accuracy {Math.round(point.accuracy_m)} m</span></li>)}</ul></section>
   </div></details>
  </section>;
 }

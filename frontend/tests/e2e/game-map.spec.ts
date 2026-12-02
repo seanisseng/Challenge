@@ -304,34 +304,52 @@ test('the map control can cancel a pending location request before GPS responds'
  expect(fixture.calls).toEqual([]);
 });
 
-test('multiple devices on one team render one tracker with device details',async({page},info)=>{
+test('legacy multi-device snapshots render one players actual tracker without aggregation',async({page},info)=>{
  const fixture=await install(page);const now=new Date().toISOString();
  const device=(id:string,lng:number)=>({team_id:'team-0',team_name:'Team 1',device_id:id,lat:1.31,lng,accuracy_m:10,updated_at:now,revision:1});
  fixture.state.map.locations=[device('a',103.90),device('b',103.902)];
  await page.goto('/');await openMap(page,info.project.name);
  await expect(page.locator('.map-pin-shell')).toHaveCount(1);
  await page.locator('.map-pin-shell').click();
- await expect(page.locator('.leaflet-popup-content')).toContainText('2 shared devices');
+ await expect(page.locator('.leaflet-popup-content')).toContainText('One player');
+ await expect(page.locator('.leaflet-popup-content')).toContainText('GPS accuracy 10 m');
  await page.locator('.leaflet-popup-close-button').click();
  await expect(page.locator('.leaflet-popup-content')).toHaveCount(0);
  fixture.state.map.locations=[device('b',103.902)];fixture.push();
  await expect(page.locator('.map-pin-shell')).toHaveCount(1);
  await page.locator('.map-pin-shell').click();
- await expect(page.locator('.leaflet-popup-content')).toContainText('1 shared device');
+ await expect(page.locator('.leaflet-popup-content')).toContainText('One player');
  fixture.state.map.locations=[];fixture.push();await expect(page.locator('.map-pin-shell')).toHaveCount(0);
 });
 
-test('rival trackers require this device to share, even when another teammate is sharing',async({page},info)=>{
+test('teammates see one tracker and cannot start another phone until it stops',async({page},info)=>{
  const fixture=await install(page);const now=new Date().toISOString();
  fixture.state.map.locations=[{team_id:'team-0',team_name:'Team 1',device_id:'teammate',lat:1.31,lng:103.90,accuracy_m:10,updated_at:now,revision:1},
   {team_id:'rival',team_name:'Rival tracker',device_id:'other',lat:1.31,lng:103.92,accuracy_m:10,updated_at:now,revision:1}];
  await page.goto('/');await openMap(page,info.project.name);
  await expect(page.locator('.map-pin-shell')).toHaveCount(1);await expect(page.locator('.map-pin-shell[title="Rival tracker"]')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Share my location',exact:true})).toBeDisabled();
+ await expect(page.getByText('A teammate is sharing GPS for your team. You can share after they stop or their signal expires.')).toBeVisible();
+ expect(fixture.calls).toEqual([]);
+ fixture.state.map.locations=[];fixture.push();
+ await expect(page.getByRole('button',{name:'Share my location',exact:true})).toBeEnabled();
  await page.getByRole('button',{name:'Share my location',exact:true}).click();
  await expect(page.getByRole('button',{name:'Stop sharing',exact:true})).toBeVisible();
- await expect(page.locator('.map-pin-shell')).toHaveCount(2);await expect(page.locator('.map-pin-shell[title="Rival tracker"]')).toHaveCount(1);
- await page.getByRole('button',{name:'Stop sharing',exact:true}).click();
- await expect(page.locator('.map-pin-shell[title="Rival tracker"]')).toHaveCount(0);await expect(page.locator('.map-pin-shell')).toHaveCount(1);
+});
+
+test('another active tracker stops GPS retries after a conflict',async({page},info)=>{
+ await page.clock.install();
+ await install(page);let attempts=0;
+ await page.route('**/api/location/start',route=>{
+  attempts++;
+  return route.fulfill({status:409,json:{detail:'A teammate is already sharing GPS for your team.'}});
+ });
+ await page.goto('/');await openMap(page,info.project.name);
+ await page.getByRole('button',{name:'Share my location',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('A teammate is already sharing GPS');
+ await expect(page.getByRole('button',{name:'Stop sharing',exact:true})).toHaveCount(0);
+ await page.clock.runFor(46_000);
+ expect(attempts).toBe(1);
 });
 
 test('players get a shrink modal from the board, without timer details or duplicate alerts',async({page},info)=>{

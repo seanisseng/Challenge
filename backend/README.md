@@ -1,5 +1,17 @@
 # Backend - API + Supabase Database
 
+Hosted Supabase now has all 43 repository migrations. Approved migrations 42
+(`efficient_snapshots`, version `20261202153312`), 43 (`single_team_tracker`,
+`20261202153314`) and 41 (`live_board_size`, `20261202155833`) were applied through
+Supabase MCP on 2026-12-02. The new snapshot/board RPC guards were verified through
+the API using null identities. One active GPS tracker per team is enforced by the
+database; a replacement can share after the current phone stops or is stale for
+two minutes. The matching frontend/backend update is local: the deployment tool
+reported a rejected call and the user explicitly chose to leave deployment pending.
+Migration 42 adds revision checks, a single snapshot RPC, throttled presence and
+paged history; the pending backend update relays events through Supabase Broadcast.
+See [verification and rollout](../docs/efficient-state-verification.md).
+
 Hosted migration audit on 2026-12-02: all 40 repository migrations are applied.
 Supabase MCP installed `sync_challenge_tiers` (`20261202100625`),
 `reset_session` (`20261202100710`), `refresh_challenge_catalog`

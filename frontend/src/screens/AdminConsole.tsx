@@ -24,6 +24,7 @@ import {
   createSession,
   endSession,
   fetchAdminState,
+  pollAdminState,
   getAdminSession,
   getAdminToken,
   listSessions,
@@ -129,7 +130,7 @@ export default function AdminConsole({ onSignOut }: Props) {
       else setState(current=>current&&snapshot.session_id===current.session.id?{...current,map:applyMapEvent(current.map,snapshot)}:current);
     },
     onSignOut,
-    signal=>fetchAdminState(sessionId!,{signal}),
+    (signal,since)=>pollAdminState(sessionId!,signal,since),
     ()=>gameVersion.current,
   );
 
@@ -264,6 +265,9 @@ export default function AdminConsole({ onSignOut }: Props) {
 
         {tab === "review" ? (
           <ReviewTab
+            key={`${session.id}:${session.reset_version??0}`}
+            sessionId={session.id}
+            historyMore={state.history_more}
             busy={reviewBusy}
             submissions={state.submissions}
             selectedId={selectedSubmissionId}

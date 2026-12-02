@@ -14,16 +14,18 @@ export function PlayingArea({data,status,sharing,teamId,teamNames}:{
  const serverNow=now+offset;
  const locations=(data?.locations??[]).filter(p=>serverNow-Date.parse(p.updated_at)<120000);
  const own=locations.find(p=>p.team_id===teamId&&p.device_id===sharing.deviceId);
+ const teammate=locations.some(p=>p.team_id===teamId&&p.device_id!==sharing.deviceId);
  const canTrack=sharing.status==='sharing'&&Boolean(own)&&data?.can_track_teams!==false;
  const visibleLocations=canTrack?locations:locations.filter(point=>point.team_id===teamId);
  const outside=own&&data?.area&&mapDistance(own,data.area)>data.area.radius_m;
  return <section className="playing-area" aria-label="Playing area">
   <div className="map-location-controls">
-   <button type="button" className="btn-primary" aria-pressed={sharing.status!=='off'} disabled={sharing.status==='off'&&(!data?.configured||status!=='active')}
+   <button type="button" className="btn-primary" aria-pressed={sharing.status!=='off'} disabled={sharing.status==='off'&&(!data?.configured||status!=='active'||teammate)}
     onClick={()=>sharing.status==='off'?sharing.start():void sharing.stop()}>
     <LocateFixed size={18} aria-hidden="true"/>{sharing.status==='off'?'Share my location':sharing.status==='locating'?'Stop locating':'Stop sharing'}
    </button>
    {status!=='active'?<p>Location sharing is available while the game is active.</p>:!data?.configured?<p>Waiting for the host to set the playing area.</p>:null}
+   {teammate&&sharing.status==='off'?<p>A teammate is sharing GPS for your team. You can share after they stop or their signal expires.</p>:null}
    {sharing.error?<p role="alert">{sharing.error}</p>:null}
   </div>
   {outside?<p className="map-outside" role="status">You are outside the current playing area. The final location is within the playing area.</p>:null}

@@ -96,8 +96,10 @@ def test_game_reads_skip_maps_rosters_and_duplicate_submission_queries(monkeypat
     for name in ('active_challenges','progress','recent_clue_awards','queued_challenges'):
         monkeypatch.setattr(repo,name,lambda *_: [])
     monkeypatch.setattr(repo,'clues_by_team',lambda _: {})
-    submissions=Mock(return_value=[]);monkeypatch.setattr(repo,'session_submissions',submissions)
+    read=Mock(return_value={'session':{'id':'room','name':'Game','room_code':'CODE','team_count':2,'active_task_limit':6,'status':'active'},
+                           'submissions':[],'clues':[],'board':[]})
+    monkeypatch.setattr(repo,'read_game_snapshot',read)
     for name in ('map_locations','members_by_team','submissions_by_team'):
         monkeypatch.setattr(repo,name,Mock(side_effect=AssertionError('unnecessary read')))
     assert snapshots.game_data('room')['submissions']==[]
-    submissions.assert_called_once_with('room')
+    read.assert_called_once_with(session_id='room')

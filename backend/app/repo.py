@@ -86,7 +86,7 @@ def _clean_message(message: str) -> str:
 def _to_http(exc: APIError) -> HTTPException:
     message = getattr(exc, "message", None) or str(exc)
     code = getattr(exc, "code", None)
-    status = 404 if code=='PT404' else 410 if code=='PT410' else 409 if code in {"23505", "PT409"} else 400
+    status = 401 if code=='PT401' else 404 if code=='PT404' else 410 if code=='PT410' else 409 if code in {"23505", "PT409"} else 400
     return HTTPException(status_code=status, detail=_clean_message(message))
 
 
@@ -953,3 +953,19 @@ def expire_locations() -> list[dict]:
 
 def running_maps() -> list[dict]:
     return (_select("game_sessions").select("id").eq("status","active").not_.is_("map_started_at","null").execute().data)
+
+
+def read_game_snapshot(*, token: str | None = None, session_id: str | None = None,
+                       since: str | None = None, device: str | None = None, lease: str | None = None) -> dict:
+    def identifier(value):
+        try:return str(uuid.UUID(value)) if value else None
+        except (ValueError,TypeError,AttributeError):return None
+    if session_id is None and identifier(token) is None:
+        raise HTTPException(401,'invalid or missing team token')
+    return rpc('read_game_snapshot',{'p_session_id':session_id,'p_token':identifier(token),
+        'p_since':since,'p_device':identifier(device),'p_lease':identifier(lease)})
+
+
+def submission_history(session_id: str, team_id: str | None = None, before: str | None = None) -> dict:
+    rows=rpc('read_submission_history',{'p_session_id':session_id,'p_team_id':team_id,'p_before':before})
+    return {'items':rows[:50],'more':len(rows)>50,'next':rows[49]['id'] if len(rows)>50 else None}

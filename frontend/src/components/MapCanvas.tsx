@@ -7,7 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../game-map.css';
 import type { GameMapState,MapPoint,MapStage } from '../lib/gameMap';
-import {aggregateTeamLocations} from '../lib/gameMap';
+import {teamLocationPins} from '../lib/gameMap';
 const colors=['#14213d','#c2410c','#047857','#6d28d9','#0369a1'];
 const color=(id:string)=>colors[[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%colors.length];
 setWorkerUrl(workerUrl);
@@ -62,7 +62,7 @@ export default function MapCanvas({data,finish,preview,onChoose,teamNames={}}:{
   useEffect(()=> {
     if(!ready||!pins.current)return;
     const present=new Set<string>();
-    for(const point of aggregateTeamLocations(data?.locations??[])) {
+    for(const point of teamLocationPins(data?.locations??[])) {
       const name=teamNames[point.team_id]??point.team_name;
       const id=point.team_id;present.add(id);
       const signature=JSON.stringify([point,name]);
@@ -73,7 +73,7 @@ export default function MapCanvas({data,finish,preview,onChoose,teamNames={}}:{
       const tint=color(point.team_id);
       const label=document.createElement('span');label.className='map-team-pin';label.style.backgroundColor=tint;
       label.textContent=name.split(/\s+/).map(word=>word[0]).join('').slice(0,3).toUpperCase();
-      const details=document.createElement('div');details.textContent=`${name} · ${point.device_count} shared device${point.device_count===1?'':'s'} · Estimated area ${Math.round(point.accuracy_m)} m`;
+      const details=document.createElement('div');details.textContent=`${name} · One player · GPS accuracy ${Math.round(point.accuracy_m)} m`;
       L.circle([point.lat,point.lng],{radius:point.accuracy_m,color:tint,weight:1,fillOpacity:.05,interactive:false}).addTo(group);
       L.marker([point.lat,point.lng],{title:name,icon:L.divIcon({className:'map-pin-shell',html:label,iconSize:[32,32],iconAnchor:[16,16]})}).addTo(group).bindPopup(details);
       pinCache.current.set(id,{signature,layers:group});

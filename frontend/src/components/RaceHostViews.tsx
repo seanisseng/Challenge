@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Copy, ExternalLink, Inbox, Keyboard, LoaderCircle, LockKeyhole, Mail, Route, Ticket, X } from "lucide-react";
-import { ApiError, listClues } from "../lib/api";
+import { ApiError, listClues,fetchSubmissionHistory } from "../lib/api";
 import type { AdminState, AdminSubmission, AdminTeam, Clue, Tier } from "../lib/types";
 import { TeamProgressCards, NoTeams, emptyTierCounts, type TierCounts } from "./TeamProgressCards";
 import { SubmissionEvidenceView } from "./SubmissionEvidenceView";
@@ -13,7 +13,9 @@ function PageHeading({ eyebrow, title, children }: { eyebrow: string; title: str
   return <div className="race-page-heading"><p className="race-eyebrow"><Route size={14} aria-hidden="true" />{eyebrow}</p><h2>{title}</h2><p>{children}</p></div>;
 }
 
-export function ReviewTab({ submissions, selectedId, onSelect, onApprove, onReject, busy }: {
+export function ReviewTab({ submissions, selectedId, onSelect, onApprove, onReject, busy,sessionId,historyMore }: {
+  sessionId?:string;
+  historyMore?:boolean;
   busy: boolean;
   submissions: AdminSubmission[];
   selectedId: string | null;
@@ -22,8 +24,25 @@ export function ReviewTab({ submissions, selectedId, onSelect, onApprove, onReje
   onReject: (id: string, note?: string) => void | Promise<void>;
 }) {
   const pending = pendingReviewQueue(submissions);
-  const history = submissions.filter(item => item.status !== "pending").sort((a,b)=>
+  const [older,setOlder]=useState<AdminSubmission[]>([]);
+  const [historyBusy,setHistoryBusy]=useState(false);
+  const [historyError,setHistoryError]=useState<string|null>(null);
+  const [historyEnd,setHistoryEnd]=useState(false);
+  const cursor=useRef<string|undefined>(undefined);
+  const merged=new Map(older.map(item=>[item.id,item]));
+  for(const item of submissions)merged.set(item.id,item);
+  const history = [...merged.values()].filter(item => item.status !== "pending").sort((a,b)=>
     Date.parse(b.submitted_at)-Date.parse(a.submitted_at)||b.id.localeCompare(a.id));
+  const loadOlder=async()=>{
+    if(historyBusy||!sessionId)return;
+    setHistoryBusy(true);setHistoryError(null);
+    try{
+      const before=cursor.current??[...submissions].sort((a,b)=>Date.parse(b.submitted_at)-Date.parse(a.submitted_at)||b.id.localeCompare(a.id))[99]?.id;
+      const page=await fetchSubmissionHistory(sessionId,before);
+      setOlder(items=>[...items,...page.items]);cursor.current=page.next??undefined;setHistoryEnd(!page.more);
+    }catch(error){setHistoryError(error instanceof ApiError?error.message:'Could not load older submissions.');}
+    finally{setHistoryBusy(false);}
+  };
   const workspaceRef = useRef<HTMLElement>(null);
   useEffect(() => { if (selectedId) workspaceRef.current?.focus(); }, [selectedId]);
   const selected = pending.find(item => item.id === selectedId) ?? pending[0];
@@ -67,6 +86,8 @@ export function ReviewTab({ submissions, selectedId, onSelect, onApprove, onReje
       </article>
     </div>}
     {history.length ? <section className="review-history"><div className="board-section-heading"><div><span className="race-section-index">02</span><h3>DECISION LOG</h3></div><span>{history.length} reviewed</span></div><ul>{history.map(item => <li key={item.id}><span><strong>{item.teams?.name ?? "Team"}</strong><span>{item.challenges?.title ?? "Challenge"}</span></span><SubmissionStatusBadge status={item.status} /><button type="button" className="btn-secondary" onClick={()=>setPrevious(item)}>View / download proof</button>{item.review_note ? <p>{item.review_note}</p> : null}</li>)}</ul></section> : null}
+    {sessionId&&historyMore&&!historyEnd?<button type="button" className="btn-secondary" disabled={historyBusy} onClick={()=>void loadOlder()}>{historyBusy?'Loading submissions...':'Load older submissions'}</button>:null}
+    {historyError?<p role="alert">{historyError}</p>:null}
     {previous?<RaceDialog title="Previous submission" onClose={()=>setPrevious(null)}><p>{previous.teams?.name??"Team"} / {previous.challenges?.title??"Challenge"}</p><SubmissionStatusBadge status={previous.status}/><SubmissionEvidenceView submission={previous}/></RaceDialog>:null}
   </section>;
 }

@@ -27,6 +27,7 @@ import {
 import {
   ApiError,
   fetchTeamState,
+  pollTeamState,
   getTeamToken,
   submitProof,
   teamSocketUrl,
@@ -70,7 +71,7 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
   const [mobileTab, setMobileTab] = useState<"board" | "clues" | "teams" | "map">("board");
   const sharing=useLocationSharing(state.session.id,state.session.status==="active");
   const openMap=()=>setMobileTab('map');
-  const canStartSharing=state.session.status==='active'&&Boolean(state.map?.configured);
+  const canStartSharing=state.session.status==='active'&&Boolean(state.map?.configured)&&!(state.map?.locations??[]).some(point=>point.team_id===state.team.id&&point.device_id!==sharing.deviceId&&Date.now()-Date.parse(point.updated_at)<120000);
   useEffect(()=>{if(sharing.status==='off')setState(current=>current.map?{...current,map:{...current.map,can_track_teams:false,locations:current.map.locations.filter(point=>point.team_id===current.team.id)}}:current);},[sharing.status]);
   const revealVersion = useRef(initialState.session.board_reveal_version);
   const notificationCursor = useRef(createClueCursor(initialState));
@@ -159,7 +160,7 @@ export default function TeamDashboard({ initialState, onLeave,freshJoin=false }:
       }
     },
     onLeave,
-    signal=>fetchTeamState(token??undefined,{signal}),
+    (signal,since)=>pollTeamState(token??undefined,signal,since),
     ()=>gameRevision.current,
   );
 

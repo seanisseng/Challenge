@@ -44,6 +44,9 @@ export function useLocationSharing(sessionId:string,active:boolean) {
           if(generation.current===run){const credentials={device_id:id,lease:grant};setLocationAccess(credentials);setAccess(credentials);setStatus('sharing');setError(null);}
         } catch(error) {
           if(generation.current===run) {
+            if(error instanceof ApiError && error.status===409){
+              await stop();setError(error.message);return;
+            }
             if(error instanceof ApiError && error.status===400) lease.current=null;
             setError(error instanceof ApiError ? error.message : 'Could not share this fix. Retrying while the game is open.');
           }

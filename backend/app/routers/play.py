@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import mimetypes
 from pathlib import Path
+from uuid import UUID
 from tempfile import TemporaryDirectory
 from app.video import copy_limited,prepare_video
 from typing import Any, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile,Request
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile,Request,Response,Query
 
 from app import repo, snapshots
 from app.config import get_settings
@@ -37,9 +38,20 @@ def join(payload: JoinRequest,view:Literal['full','board']='full') -> dict[str, 
     return {"token": token, "state": snapshots.team_board_payload(member) if view=='board' else snapshots.team_payload(member)}
 
 
-@router.get("/state")
-def state(request:Request,member: dict[str, Any] = Depends(current_member),view:Literal['full','board']='full') -> dict[str, Any]:
+def state_member(request:Request,efficient:bool=False):
+    return None if efficient else current_member(request.headers.get('X-Team-Token'))
+
+
+@router.get("/state",response_model=None)
+def state(request:Request,response:Response,member=Depends(state_member),view:Literal['full','board']='full',
+          efficient:bool=False,since:str|None=Query(default=None,max_length=300)):
     """The full snapshot this device needs to render the game."""
+    response.headers['Cache-Control']='private, no-store'
+    if efficient:
+        data=repo.read_game_snapshot(token=request.headers.get('X-Team-Token'),since=since,
+            device=request.headers.get('X-Location-Device'),lease=request.headers.get('X-Location-Lease'))
+        if data.get('unchanged'):return Response(status_code=304,headers={'Cache-Control':'private, no-store'})
+        return snapshots.optimized_payload(data)
     if view=='board':return snapshots.team_board_payload(member)
     repo.touch_member(member["id"])
     until=repo.location_access_until(member['team']['id'],request.headers.get('X-Location-Device'),request.headers.get('X-Location-Lease'))
@@ -122,6 +134,14 @@ async def submit_proof(
 def clues(member: dict[str, Any] = Depends(current_member)) -> list[dict[str, Any]]:
     """Only this team's unlocked clues."""
     return repo.team_clues(member["team"]["id"])
+
+
+@router.get('/submissions/history')
+def submission_history(response:Response,before:UUID|None=None,member=Depends(current_member)):
+    response.headers['Cache-Control']='private, no-store'
+    data=repo.submission_history(member['session']['id'],member['team']['id'],str(before) if before else None)
+    data['items']=[{k:v for k,v in row.items() if k not in ('session_id','team_id','teams','team_members','challenges')} for row in data['items']]
+    return data
 
 
 @router.patch("/team")

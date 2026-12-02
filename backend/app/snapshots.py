@@ -134,56 +134,27 @@ def session_core(session_id: str) -> dict[str, Any]:
     )
 
 
-def room_data(session_id: str) -> dict[str, Any]:
+def room_data(session_id: str, since: str | None = None) -> dict[str, Any]:
     """One batched view of a room, shared by every device in a broadcast.
 
-    Building each payload on its own meant two queries per connected phone plus
-    four for the host console, so one approval could fire hundreds of round
-    trips. This reads the room once (a fixed handful of queries) and the
-    per-viewer builders just slice the result.
+    One backend-only RPC supplies the room; per-viewer builders then apply
+    privacy filters without additional database reads.
     """
-    session = repo.get_session(session_id)
-    teams = repo.list_teams(session_id)
-    team_ids = [team["id"] for team in teams]
-
-    return {
-        "core": _core(
-            session,
-            [_render_challenge(c) for c in repo.active_challenges(session_id)],
-            repo.progress(session_id, teams),
-            repo.recent_clue_awards(session_id),
-            repo.map_locations(session_id) if session.get("playing_area") else [],
-        ),
-        "teams": teams,
-        "members": repo.members_by_team(team_ids),
-        "submissions": repo.submissions_by_team(team_ids),
-        "clues": repo.clues_by_team(team_ids),
-        "queue": [_render_challenge(c) for c in repo.queued_challenges(session_id)],
-        "session_submissions": repo.session_submissions(session_id),
-    }
+    data=repo.read_game_snapshot(session_id=session_id,**({'since':since} if since else {}))
+    if data.get('unchanged'):return {'unchanged':True,'_etag':data['etag']}
+    if data.get('game_unchanged'):return {'map_only':data,'_etag':data['etag']}
+    return _snapshot_room(data)
 
 
 def game_data(session_id: str) -> dict[str, Any]:
-    """Only data changed by evidence/reviews; skip maps and member rosters.
+    """Omit maps and member rosters from evidence/review events.
 
-    Fetch submission history once for all viewers, and overlap independent
-    reads with a bounded pool instead of paying every network delay in series.
+    Read the bounded room snapshot once; omit map/roster data from the event.
     """
-    session=repo.get_session(session_id)
-    teams=repo.list_teams(session_id)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        board=pool.submit(repo.active_challenges,session_id)
-        progress=pool.submit(repo.progress,session_id,teams)
-        awards=pool.submit(repo.recent_clue_awards,session_id)
-        submissions=pool.submit(repo.session_submissions,session_id)
-        clues=pool.submit(repo.clues_by_team,[team['id'] for team in teams])
-        queue=pool.submit(repo.queued_challenges,session_id)
-        return {'session':{key:session.get(key,False if key=='board_visible' else 0) for key in
-                           ('id','name','room_code','status','team_count','active_task_limit','board_visible','board_reveal_version','reset_version')},
-                'board':[_render_challenge(row) for row in board.result()],
-                'progress':progress.result(),'clue_awards':awards.result(),
-                'submissions':submissions.result(),'clues':clues.result(),
-                'queue':[_render_challenge(row) for row in queue.result()]}
+    room=room_data(session_id)
+    return {**{key:room['core'][key] for key in ('session','board','progress','clue_awards')},
+            'submissions':room['session_submissions'],'clues':room['clues'],'queue':room['queue'],
+            'history_more':room['history_more']}
 
 
 def team_game_update(team_id: str,data: dict[str,Any]) -> dict[str,Any]:
@@ -200,7 +171,7 @@ def team_game_update(team_id: str,data: dict[str,Any]) -> dict[str,Any]:
 
 def admin_game_update(data: dict[str,Any]) -> dict[str,Any]:
     return {'kind':'admin_update','session_id':data['session']['id'],
-            'changes':{key:data[key] for key in ('session','board','queue','progress','submissions')}}
+            'changes':{key:data[key] for key in ('session','board','queue','progress','submissions')}|{'history_more':data.get('history_more',False)}}
 
 
 def team_payload(
@@ -262,6 +233,7 @@ def admin_payload(
     room: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Full snapshot for the admin console."""
+    if room is None and core is None:room=room_data(session_id)
     if room is not None:
         core = room["core"]
         teams = room["teams"]
@@ -293,4 +265,48 @@ def admin_payload(
             for team in teams
         ],
         "submissions": submissions,
+        "history_more":room.get('history_more',False) if room else False,
     }
+
+
+def _snapshot_challenge(row:dict[str,Any]) -> dict[str,Any]:
+    fields=('id','title','location_area','completion_condition','clue_tier','status',
+            'claimed_by_team_id','sort_order','updated_at','image_path')
+    return _render_challenge({key:row[key] for key in fields if key in row})
+
+
+def _snapshot_room(data: dict[str,Any]) -> dict[str,Any]:
+    session=data['session']; clues={}; submissions={}; members={}
+    for row in data['clues']:
+        row=dict(row); clues.setdefault(row.pop('team_id'),[]).append(row)
+    for row in data['submissions']:
+        own={key:value for key,value in row.items() if key not in ('team_id','session_id','teams','team_members','challenges')}
+        submissions.setdefault(row['team_id'],[]).append(own)
+    for row in data.get('members',[]):members.setdefault(row['team_id'],[]).append(row)
+    return {'core':_core(session,[_snapshot_challenge(c) for c in data.get('board',[])],
+                        data.get('progress',[]),data.get('clue_awards',[]),data.get('locations',[])),
+            'teams':data.get('teams',[]),'clues':clues,'submissions':submissions,'members':members,
+            'queue':[_snapshot_challenge(c) for c in data.get('queue',[])],
+            'session_submissions':sorted(data['submissions'],key=lambda x:(x['submitted_at'],x['id'])),
+            'history_more':data.get('history_more',False),'_etag':data.get('etag')}
+
+
+def optimized_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Render the one-RPC snapshot through the existing privacy filters."""
+    session=data['session']; member=data.get('member'); team_id=member['team']['id'] if member else None
+    core=_core(session,[_snapshot_challenge(c) for c in data.get('board',[])],
+               data.get('progress',[]),data.get('clue_awards',[]),data.get('locations',[]))
+    if data.get('game_unchanged'):
+        if member:
+            visible=team_payload(member,room={'core':core,'submissions':{},'clues':{}},location_until=data.get('location_until',0))
+            payload={'kind':'team_update','session_id':session['id'],'team_id':team_id,
+                     'changes':{'session':visible['session'],'map':visible['map']}}
+        else:
+            payload={'kind':'admin_update','session_id':session['id'],
+                     'changes':{'session':core['session'],'map':{**core['map'],**core['_host_map']}}}
+    else:
+        room=_snapshot_room(data)
+        payload=(team_payload(member,room=room,location_until=data.get('location_until',0)) if member
+                 else admin_payload(session['id'],room=room))
+        payload['history_more']=data.get('history_more',False)
+    return {**payload,'_etag':data['etag']}

@@ -70,6 +70,7 @@ async def websocket_endpoint(
     async with hub.room_lock(sub.session_id):
         try:
             initial=await asyncio.to_thread(snapshots.admin_payload,sub.session_id) if sub.kind=='admin' else await asyncio.to_thread(snapshots.team_payload,sub.member,location_until=sub.location_until)
+            sub.reset_version=initial.get('session',{}).get('reset_version',0) if isinstance(initial.get('session'),dict) else 0
             await hub.register(sub)
             await websocket.send_json(initial)
         except Exception:

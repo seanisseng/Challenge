@@ -6,8 +6,9 @@ import secrets
 import asyncio
 from urllib.parse import urlencode
 from typing import Any
+from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile,Response,Query
 
 from app import repo, snapshots
 from app.config import get_settings
@@ -67,8 +68,13 @@ def create_session(payload: SessionCreateRequest) -> dict[str, Any]:
     }
 
 
-@router.get("/sessions/{session_id}/state")
-def session_state(session_id: str) -> dict[str, Any]:
+@router.get("/sessions/{session_id}/state",response_model=None)
+def session_state(session_id: str,response:Response,efficient:bool=False,since:str|None=Query(default=None,max_length=300)):
+    response.headers['Cache-Control']='private, no-store'
+    if efficient:
+        data=repo.read_game_snapshot(session_id=session_id,since=since)
+        if data.get('unchanged'):return Response(status_code=304,headers={'Cache-Control':'private, no-store'})
+        return snapshots.optimized_payload(data)
     return snapshots.admin_payload(session_id)
 
 
@@ -78,6 +84,12 @@ def delete_session(session_id: str, background: BackgroundTasks) -> dict[str, An
     background.add_task(hub.close_room, session_id)
     background.add_task(map_runtime.cancel, session_id)
     return {"ok": True,**({'media_cleanup_pending':True} if pending else {})}
+
+
+@router.get('/sessions/{session_id}/submissions/history')
+def submission_history(session_id:UUID,response:Response,before:UUID|None=None):
+    response.headers['Cache-Control']='private, no-store'
+    return repo.submission_history(str(session_id),before=str(before) if before else None)
 
 
 @router.post("/sessions/{session_id}/reset")

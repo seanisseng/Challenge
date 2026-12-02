@@ -15,7 +15,7 @@ export function LocationSharingPrompt({sessionId,teamId,freshJoin,eligible,onSha
   <button type="button" className="btn-primary" onClick={()=>{dismiss();onShare();}}>Share location</button>
  </>}>
   <p>Share your location to see where you are within the game radius.</p>
-  <p>Your team’s devices combine into one tracker, visible to the host and other sharing teams.</p>
+  <p>One player shares GPS for your team. That player's location is visible to the host and other sharing teams.</p>
   <p>Share from this device to see other teams. If you decline or stop sharing, their trackers stay hidden.</p>
   <p>Sharing is optional. You can still play and see the game radius without it. Share or stop sharing anytime using the button at the top of the Map page.</p>
  </RaceDialog>;
