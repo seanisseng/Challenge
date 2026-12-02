@@ -165,3 +165,5 @@
 .host-submission-dismiss { display: grid; place-content: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 4px; }
 .host-submission-dismiss:focus-visible { outline: 3px solid var(--color-ink); outline-offset: -3px; }
 .team-pass > .team-pass-waiting { min-height: 0; margin: 0; padding: 16px 20px; border-top: 1px dashed var(--color-line); background: var(--color-paper); }
+.board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 639px) { .board-actions { width: 100%; }.board-actions > button { flex: 1 1 160px; } }

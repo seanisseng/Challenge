@@ -29,6 +29,12 @@ class SessionResetRequest(BaseModel):
     expected_version: int = Field(ge=0, le=2147483646, strict=True)
 
 
+class BoardSizeRequest(BaseModel):
+    active_task_limit: int = Field(ge=1, le=24, strict=True)
+    expected_limit: int = Field(ge=1, le=24, strict=True)
+    expected_reset_version: int = Field(default=0, ge=0, le=2147483647, strict=True)
+
+
 class ReviewRequest(BaseModel):
     note: str | None = Field(default=None, max_length=280)
 

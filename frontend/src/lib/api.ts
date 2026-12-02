@@ -284,6 +284,12 @@ export function setBoardVisibility(sessionId: string, visible: boolean): Promise
   });
 }
 
+export function setBoardSize(sessionId: string, limit: number, expectedLimit: number, expectedResetVersion: number): Promise<{ok: boolean}> {
+  return request(`/api/admin/sessions/${sessionId}/board/size`, {
+    method: 'POST', body: {active_task_limit: limit, expected_limit: expectedLimit, expected_reset_version: expectedResetVersion},
+  });
+}
+
 export function deferChallenge(sessionId: string, challengeId: string): Promise<{ ok: boolean }> {
   return request(`/api/admin/sessions/${sessionId}/challenges/${challengeId}/defer`, {
     method: "POST",

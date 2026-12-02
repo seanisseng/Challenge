@@ -179,7 +179,7 @@ def game_data(session_id: str) -> dict[str, Any]:
         clues=pool.submit(repo.clues_by_team,[team['id'] for team in teams])
         queue=pool.submit(repo.queued_challenges,session_id)
         return {'session':{key:session.get(key,False if key=='board_visible' else 0) for key in
-                           ('id','name','room_code','status','team_count','active_task_limit','board_visible','board_reveal_version')},
+                           ('id','name','room_code','status','team_count','active_task_limit','board_visible','board_reveal_version','reset_version')},
                 'board':[_render_challenge(row) for row in board.result()],
                 'progress':progress.result(),'clue_awards':awards.result(),
                 'submissions':submissions.result(),'clues':clues.result(),

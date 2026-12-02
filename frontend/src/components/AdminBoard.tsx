@@ -5,6 +5,7 @@ import { ChallengeStatusBadge, TierBadge } from "./Badges";
 import { ChallengeImage } from "./ChallengeImage";
 import { ChallengeQueue } from "./ChallengeQueue";
 import { RaceDialog } from "./RaceDialog";
+import { BoardSizeControl } from "./BoardSizeControl";
 import { discardChallenge, setBoardVisibility } from "../lib/api";
 import type { AdminState, Challenge } from "../lib/types";
 
@@ -50,12 +51,17 @@ export function AdminBoard({ state, onAction, error }: {
         <h2>Set the pace.</h2>
         <p className="board-intro-copy">Real-world challenges. Race-changing clues. You call the next move.</p>
       </div>
+      <div className="board-actions">
+      <BoardSizeControl key={session.id} session={session}
+        pendingChallenges={state.board.filter(card => card.status === 'pending_approval').length}
+        disabled={busy !== null || dragging || ended} onAction={action => run('size', action)}/>
       <button type="button" className={session.board_visible ? "btn-secondary board-reveal" : "btn-primary board-reveal"}
         disabled={busy !== null || dragging || ended || (!session.board_visible && state.board.length === 0)}
         onClick={() => void run("visibility", () => setBoardVisibility(session.id, !session.board_visible))}>
         {busy === "visibility" ? <LoaderCircle size={18} className="race-spinner" aria-hidden="true" /> : session.board_visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         {busy === "visibility" ? "Updating board..." : session.board_visible ? "Hide Board" : "Reveal Board"}
       </button>
+      </div>
     </div>
 
     <div className="board-overview">

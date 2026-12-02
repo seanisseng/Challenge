@@ -1,5 +1,15 @@
 # Backend - API + Supabase Database
 
+Hosted migration audit on 2026-12-02: all 40 repository migrations are applied.
+Supabase MCP installed `sync_challenge_tiers` (`20261202100625`),
+`reset_session` (`20261202100710`), `refresh_challenge_catalog`
+(`20261202100712`) and `refresh_clue_catalog` (`20261202100713`). Migration 36
+was already present as `20261129155020`. The reset API was verified with a null
+session ID and returned the expected `PT404` response. Before/after checksums
+confirmed unchanged session settings, challenge state/order, teams, members,
+submissions, unlocks and clue IDs. No live session was reset. All 40 clue records
+match `clues/clues.md` exactly (16 / 16 / 8).
+
 Direct proof uploads require migration `20260101000032_direct_proof_uploads.sql`.
 The API authorizes private Storage paths, verifies uploaded bytes and 60-second
 video duration, then finalizes one proof transactionally. Configure the
@@ -280,6 +290,20 @@ Missing reference photos are hidden gracefully on both boards. Uploading a new
 image replaces the challenge's reference; previous objects remain in storage.
 
 ## Admin board controls
+
+**Change board size** on the Board tab lets hosts change the live challenge limit
+from 1 to 24 in a lobby or during play. Increasing draws from the saved queue;
+reducing returns the last open cards to the front of that queue. Challenges with
+pending proof stay live; requests below their count return HTTP 409. No proofs,
+claims, clue rewards or discarded tasks are reset. An exhausted queue may leave
+the board below the configured limit. Ended games cannot be resized.
+
+This feature requires `20260101000041_live_board_size.sql` and the corresponding
+frontend/backend deployment, currently pending explicit deployment approval.
+`POST /api/admin/sessions/{session_id}/board/size` accepts `active_task_limit`,
+`expected_limit` and `expected_reset_version`. Session locking serializes resize
+with submissions and reviews; stale host limits/reset versions are rejected.
+Successful changes broadcast a fresh snapshot to connected hosts and teams.
 
 The host header includes **Reset session**, with confirmation. Apply migration
 `20260101000038_reset_session.sql` before deploying the updated backend/frontend.

@@ -15,6 +15,7 @@ from app.deps import require_admin
 from app.models import (
     AdminLoginRequest,
     AdminLoginResponse,
+    BoardSizeRequest,
     ChallengeCreateRequest,
     ReviewRequest,
     ReorderQueueRequest,
@@ -105,6 +106,13 @@ def end_session(session_id: str, background: BackgroundTasks) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # content
 # --------------------------------------------------------------------------- #
+@router.post("/sessions/{session_id}/board/size")
+def set_board_size(session_id: str, payload: BoardSizeRequest, background: BackgroundTasks) -> dict[str, Any]:
+    repo.set_board_size(session_id, payload.active_task_limit, payload.expected_limit, payload.expected_reset_version)
+    background.add_task(hub.broadcast, session_id)
+    return {"ok": True}
+
+
 @router.post("/sessions/{session_id}/board/reveal")
 def reveal_board(session_id: str, background: BackgroundTasks) -> dict[str, Any]:
     repo.set_board_visibility(session_id, True)

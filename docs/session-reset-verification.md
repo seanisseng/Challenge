@@ -47,27 +47,33 @@ against disposable local PostgreSQL. No live session was reset during testing.
 
 Apply `20260101000038_reset_session.sql` before deploying the updated backend and
 frontend. This migration installs the reset capability; it does not reset any
-existing room. The reset feature has not been deployed or applied to hosted
-Supabase in this task.
+existing room. The reset migration was applied through Supabase MCP on 2026-12-02
+as `20261202100710`. The deployed UI's RPC now resolves through the data API:
+a null session ID returns the expected `PT404` response. No live room was reset.
+Before/after checksums confirmed unchanged session settings, challenge states
+and order, teams, members, submissions, unlocks and clue IDs. Both existing rooms
+retained `reset_version = 0`.
 
 The latest `challenges/challenges.md` content was separately synced through the
 Supabase HTTPS API: 8 catalog records and 16 eligible session challenges updated.
 All 49 catalog entries were verified afterward, with tier counts 18 / 21 / 10.
 Migration `20260101000039_refresh_challenge_catalog.sql` preserves that snapshot
-for reproducibility; the SQL migration itself was not recorded as applied to the
-hosted database. Its local catalog tests passed (2 tests).
+for reproducibility and was applied through MCP as `20261202100712`. Its local
+catalog tests passed (2 tests). The audit also applied migration 37 as
+`20261202100625` and migration 40 as `20261202100713`. All 40 repository migrations
+are now recorded in hosted history.
 
 ## Self-evaluation
 
 | Axis | Score | Evidence / improvement |
 |---|---|---|
-| Accuracy | 4/5 | API, SQL and browser checks pass; production reset remains unverified until rollout. |
-| Completeness | 4/5 | Accepted behavior implemented; migration and app deployment are still pending. |
+| Accuracy | 4/5 | API, SQL and browser checks pass; production RPC resolves, but an actual live reset was not executed. |
+| Completeness | 5/5 | Accepted behavior implemented and the missing hosted migration applied. |
 | Clarity | 5/5 | Confirmation names the data cleared and the teams/settings retained. |
-| Actionability | 4/5 | Migration and deployment order documented; deployment requires separate authorization. |
+| Actionability | 5/5 | The deployed reset UI can now reach the verified database RPC. |
 | Conciseness | 4/5 | Upload invalidation adds SQL repetition to preserve existing capability behavior. |
 
-Overall: 4.2/5. Next improvements: deploy the migration and app with approval,
-then verify on a dedicated hosted test room; measure coverage when tooling is
+Overall: 4.6/5. Next improvements: verify an actual reset on a dedicated hosted
+test room when requested; measure coverage when tooling is
 available. Would the user agree with this assessment? Likely, provided the local
 implementation and live deployment status remain explicit.

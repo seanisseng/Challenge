@@ -54,6 +54,7 @@ REPLAY_SAFE_RPCS = frozenset(
         "defer_challenge",
         "reorder_challenge_queue",
         "set_board_visibility",
+        "set_board_size",
         "refill_board",
     }
 )
@@ -419,6 +420,13 @@ def queued_challenges(session_id: str) -> list[dict[str, Any]]:
 
 def set_board_visibility(session_id: str, visible: bool) -> None:
     rpc("set_board_visibility", {"p_session_id": session_id, "p_visible": visible})
+
+
+def set_board_size(session_id: str, limit: int, expected_limit: int, expected_reset_version: int) -> None:
+    rpc('set_board_size', {
+        'p_session_id': session_id, 'p_limit': limit,
+        'p_expected_limit': expected_limit, 'p_expected_reset_version': expected_reset_version,
+    })
 
 
 def defer_challenge(session_id: str, challenge_id: str) -> None:
